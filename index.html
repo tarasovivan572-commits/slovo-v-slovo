@@ -1,0 +1,3203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Слово в слово</title>
+  
+  <script src="words.js"></script>
+  <script src="en-words.js"></script>
+  <style>
+    :root {
+      --bg-dark: #07080d;
+      --bg-gradient: linear-gradient(rgba(7, 8, 13, 0.35), rgba(7, 8, 13, 0.35)),
+                     linear-gradient(135deg,
+                       #ff0040 0%,
+                       #ff7a00 16%,
+                       #ffe600 34%,
+                       #00ff66 52%,
+                       #00d0ff 68%,
+                       #2b3aff 84%,
+                       #a600ff 100%);
+      --switch-gradient: linear-gradient(135deg,
+                       #ff0040 0%,
+                       #ff7a00 20%,
+                       #ffe600 40%,
+                       #00ff66 60%,
+                       #00d0ff 80%,
+                       #a600ff 100%);
+      --neon-white: #ffffff;
+      --glow-white: 0 0 6px #fff, 0 0 14px rgba(255, 255, 255, 0.7);
+      --neon-green: #00ff66;
+      --glow-green: 0 0 8px #00ff66, 0 0 18px rgba(0, 255, 102, 0.75);
+      --neon-blue: #00d0ff;
+      --glow-blue: 0 0 8px #00d0ff, 0 0 18px rgba(0, 208, 255, 0.75);
+      --neon-red: #ff2a55;
+      --glow-red: 0 0 8px #ff2a55, 0 0 18px rgba(255, 42, 85, 0.75);
+      --neon-yellow: #ffe600;
+      --glow-yellow: 0 0 8px #ffe600, 0 0 18px rgba(255, 230, 0, 0.8);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-dark);
+      color: var(--neon-white);
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      overflow: hidden;
+      padding: 10px 6px 14px;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: var(--bg-gradient);
+      opacity: 0;
+      pointer-events: none;
+      z-index: -1;
+      transition: opacity 0.35s ease;
+    }
+
+    body.gradient-theme::before {
+      opacity: 1;
+    }
+
+    #sparks-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 150;
+    }
+
+    #top-bar {
+      width: 100%;
+      max-width: 500px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 8px;
+      min-height: 44px;
+    }
+
+    #lb-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      border: 2px solid var(--neon-yellow);
+      background: rgba(7, 8, 13, 0.62);
+      box-shadow: var(--glow-yellow), inset 0 0 6px rgba(255, 230, 0, 0.25);
+      color: var(--neon-yellow);
+      text-shadow: 0 0 6px var(--neon-yellow);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+    #lb-btn:active {
+      transform: scale(0.93);
+    }
+    #lb-btn svg {
+      stroke: var(--neon-yellow);
+      filter: drop-shadow(0 0 4px var(--neon-yellow));
+    }
+
+    #score-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 12px;
+      border: 2px solid var(--neon-green);
+      background: rgba(7, 8, 13, 0.62);
+      box-shadow: var(--glow-green), inset 0 0 6px rgba(0, 255, 102, 0.25);
+      color: var(--neon-green);
+      text-shadow: 0 0 6px var(--neon-green);
+    }
+    #score-box svg {
+      stroke: var(--neon-green);
+      filter: drop-shadow(0 0 5px var(--neon-green));
+    }
+    .score-info {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.1;
+    }
+    #total-score {
+      font-size: 17px;
+      font-weight: 800;
+    }
+    .score-label {
+      font-size: 10px;
+      color: var(--neon-white);
+      text-shadow: 0 0 4px #fff;
+      opacity: 0.85;
+    }
+
+    #board {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: auto;
+      margin-bottom: auto;
+    }
+
+    .row {
+      display: flex;
+      gap: 7px;
+    }
+
+    .tile {
+      width: clamp(42px, 10.5vw, 54px);
+      height: clamp(42px, 10.5vw, 54px);
+      border: 2px solid var(--neon-white);
+      border-radius: 10px;
+      background: rgba(7, 8, 13, 0.58);
+      box-shadow: var(--glow-white), inset 0 0 6px rgba(255, 255, 255, 0.3);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: clamp(21px, 5.2vw, 27px);
+      font-weight: 700;
+      color: var(--neon-white);
+      text-shadow: 0 0 8px #fff;
+      transition: border-color 0.2s, box-shadow 0.2s, color 0.2s, text-shadow 0.2s;
+    }
+    .state-green {
+      border-color: var(--neon-green) !important;
+      color: var(--neon-green) !important;
+      box-shadow: var(--glow-green), inset 0 0 8px rgba(0, 255, 102, 0.35) !important;
+      text-shadow: 0 0 8px var(--neon-green) !important;
+    }
+
+    .state-blue {
+      border-color: var(--neon-blue) !important;
+      color: var(--neon-blue) !important;
+      box-shadow: var(--glow-blue), inset 0 0 8px rgba(0, 208, 255, 0.35) !important;
+      text-shadow: 0 0 8px var(--neon-blue) !important;
+    }
+
+    .state-red {
+      border-color: var(--neon-red) !important;
+      color: var(--neon-red) !important;
+      box-shadow: var(--glow-red), inset 0 0 8px rgba(255, 42, 85, 0.35) !important;
+      text-shadow: 0 0 8px var(--neon-red) !important;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .shake {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    @keyframes flipTile {
+      0% { transform: perspective(400px) rotateY(0deg); }
+      50% { transform: perspective(400px) rotateY(90deg); }
+      100% { transform: perspective(400px) rotateY(0deg); }
+    }
+    .flipping {
+      animation: flipTile 1s ease-in-out forwards;
+    }
+
+    #controls {
+      position: relative;
+      width: 100%;
+      max-width: 500px;
+      height: 54px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 8px 0;
+    }
+
+    .circle-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(7, 8, 13, 0.58);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.12s, opacity 0.3s, box-shadow 0.3s;
+    }
+
+    .circle-btn:active:not(:disabled) {
+      transform: scale(0.9);
+    }
+
+    #submit-btn {
+      border: 2.5px solid var(--neon-green);
+      box-shadow: var(--glow-green), inset 0 0 8px rgba(0, 255, 102, 0.3);
+    }
+    #submit-btn svg {
+      stroke: var(--neon-green);
+      filter: drop-shadow(0 0 5px var(--neon-green));
+    }
+
+    #hint-btn {
+      position: absolute;
+      left: calc(50% - 86px);
+      border: 2.5px solid var(--neon-yellow);
+      box-shadow: var(--glow-yellow), inset 0 0 8px rgba(255, 230, 0, 0.3);
+    }
+    #hint-btn svg {
+      stroke: var(--neon-yellow);
+      filter: drop-shadow(0 0 5px var(--neon-yellow));
+    }
+    #hint-btn:disabled {
+      opacity: 0.25;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    #ach-btn {
+      position: absolute;
+      right: 10px;
+      bottom: 44px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--neon-yellow);
+      background: rgba(7, 8, 13, 0.65);
+      box-shadow: var(--glow-yellow), inset 0 0 6px rgba(255, 230, 0, 0.3);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      z-index: 10;
+      transition: transform 0.12s;
+    }
+    #ach-btn:active {
+      transform: scale(0.9);
+    }
+    #ach-btn svg {
+      filter: drop-shadow(0 0 4px var(--neon-yellow));
+    }
+
+    #theme-switch {
+      position: absolute;
+      right: 10px;
+      width: 68px;
+      height: 30px;
+      border-radius: 15px;
+      border: 2px solid var(--neon-white);
+      box-shadow: var(--glow-white);
+      background: var(--switch-gradient);
+      cursor: pointer;
+      padding: 0;
+      overflow: hidden;
+      transition: background 0.3s ease;
+    }
+
+    #theme-switch.is-gradient {
+      background: var(--bg-dark);
+    }
+
+    #theme-knob {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--neon-white);
+      box-shadow: 0 0 8px #fff, 0 0 12px rgba(255, 255, 255, 0.9);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #theme-switch.is-gradient #theme-knob {
+      transform: translateX(38px);
+    }
+
+    #keyboard {
+      width: 100%;
+      max-width: 500px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .kb-row {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .key {
+      flex: 1;
+      max-width: 38px;
+      height: clamp(36px, 5.8vh, 45px);
+      border: 1.5px solid var(--neon-white);
+      border-radius: 7px;
+      background: rgba(7, 8, 13, 0.58);
+      box-shadow: 0 0 4px rgba(255, 255, 255, 0.6), inset 0 0 4px rgba(255, 255, 255, 0.2);
+      color: var(--neon-white);
+      text-shadow: 0 0 5px #fff;
+      font-size: clamp(14px, 3.6vw, 17px);
+      font-weight: 600;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.08s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+    }
+
+    .key:active {
+      transform: scale(0.92);
+    }
+
+    .key-del {
+      flex: 1.4;
+      max-width: 52px;
+    }
+    .key-del svg {
+      stroke: var(--neon-white);
+      filter: drop-shadow(0 0 4px #fff);
+    }
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 6, 10, 0.85);
+      backdrop-filter: blur(5px);
+      z-index: 200;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 12px 16px 65px;
+    }
+    .modal-overlay.open {
+      display: flex;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      max-height: 78vh;
+      background: #0b0d16;
+      border: 2px solid var(--neon-yellow);
+      border-radius: 16px;
+      box-shadow: var(--glow-yellow);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 230, 0, 0.3);
+      padding-bottom: 10px;
+    }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--neon-yellow);
+      text-shadow: 0 0 8px var(--neon-yellow);
+    }
+    .modal-close-btn {
+      background: transparent;
+      border: 1.5px solid var(--neon-red);
+      color: var(--neon-red);
+      box-shadow: var(--glow-red);
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .modal-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 56vh;
+      padding-right: 2px;
+    }
+
+    .lb-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 14px;
+    }
+    .lb-row.is-me {
+      border-color: var(--neon-green);
+      box-shadow: 0 0 8px rgba(0, 255, 102, 0.4);
+      color: var(--neon-green);
+    }
+    .lb-rank {
+      font-weight: 700;
+      width: 28px;
+      color: var(--neon-yellow);
+      flex-shrink: 0;
+    }
+    .lb-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: cover;
+      margin-right: 8px;
+      border: 1.5px solid var(--neon-yellow);
+      background: #1a1e2e;
+      flex-shrink: 0;
+    }
+    .lb-row.is-me .lb-avatar {
+      border-color: var(--neon-green);
+    }
+    .lb-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding-right: 8px;
+    }
+    .lb-score {
+      font-weight: 800;
+      color: var(--neon-green);
+      text-shadow: 0 0 5px var(--neon-green);
+      flex-shrink: 0;
+    }
+
+    .ach-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.03);
+      opacity: 0.55;
+      gap: 10px;
+    }
+    .ach-row.unlocked {
+      opacity: 1;
+      border-color: var(--neon-yellow);
+      background: rgba(255, 230, 0, 0.08);
+      box-shadow: 0 0 10px rgba(255, 230, 0, 0.25);
+    }
+    .ach-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .ach-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--neon-white);
+    }
+    .ach-row.unlocked .ach-name {
+      color: var(--neon-yellow);
+      text-shadow: 0 0 6px var(--neon-yellow);
+    }
+    .ach-desc {
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .ach-status {
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+      color: #94a3b8;
+    }
+    .ach-row.unlocked .ach-status {
+      color: var(--neon-green);
+      text-shadow: 0 0 6px var(--neon-green);
+    }
+
+    #ach-toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 160;
+      width: min(92vw, 350px);
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 2px solid var(--neon-yellow);
+      background: rgba(11, 13, 22, 0.94);
+      box-shadow: var(--glow-yellow), inset 0 0 10px rgba(255, 230, 0, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #ach-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .toast-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid var(--neon-yellow);
+      box-shadow: var(--glow-yellow);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .toast-texts {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .toast-kicker {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--neon-green);
+      font-weight: 700;
+    }
+    .toast-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--neon-yellow);
+      text-shadow: 0 0 6px var(--neon-yellow);
+    }
+    .toast-desc {
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+  
+    #cert-modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 6, 11, 0.72);
+      z-index: 300;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #cert-modal-overlay.open { display: flex; }
+    #cert-modal-box {
+      position: relative;
+      width: 100%;
+      max-width: 295px;
+      background: #0b0d16;
+      border: 2px solid #ffe600;
+      box-shadow: 0 0 22px rgba(255, 230, 0, 0.6), inset 0 0 12px rgba(255, 230, 0, 0.25);
+      border-radius: 16px;
+      padding: 22px 16px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    #cert-close-x {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      background: none;
+      border: none;
+      color: #ff2a55;
+      text-shadow: 0 0 8px #ff2a55;
+      font-size: 19px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .cert-modal-text {
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.4;
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
+    }
+    .cert-modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    #cert-download-btn {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 2px solid #ffe600;
+      background: #ffe600;
+      color: #07080d;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(255, 230, 0, 0.65);
+    }
+    #cert-download-btn:active { transform: scale(0.96); }
+    #cert-later-btn {
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1.5px solid #94a3b8;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #cert-later-btn:active { transform: scale(0.96); }
+    .ach-item.clickable-cert {
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .ach-item.clickable-cert:active { transform: scale(0.97); }
+    
+  
+    #ach-toast { z-index: 350 !important; }
+  
+    .ach-row.streak-summary { border-color: #ffe600; box-shadow: 0 0 12px rgba(255, 230, 0, 0.35); margin-top: 6px; }
+    .ach-name.neon-yellow { color: #ffe600; text-shadow: 0 0 8px #ffe600, 0 0 14px rgba(255, 230, 0, 0.7); font-size: 16px; }
+    .ach-status.neon-yellow { color: #ffe600; text-shadow: 0 0 8px #ffe600; font-size: 15px; font-weight: 800; }
+  
+    .ach-row.streak-summary { opacity: 1 !important; background: rgba(255, 230, 0, 0.14) !important; border: 2px solid #ffe600 !important; box-shadow: 0 0 16px rgba(255, 230, 0, 0.65), inset 0 0 10px rgba(255, 230, 0, 0.35) !important; margin-top: 8px; }
+    .ach-name.neon-yellow { opacity: 1 !important; color: #ffe600 !important; text-shadow: 0 0 8px #ffe600, 0 0 16px #ffaa00 !important; font-size: 16px !important; font-weight: 800 !important; }
+    .ach-status.neon-yellow { opacity: 1 !important; color: #ffe600 !important; text-shadow: 0 0 8px #ffe600, 0 0 16px #ffaa00 !important; font-size: 16px !important; font-weight: 800 !important; }
+    body.light-theme .ach-row.streak-summary { background: #fef9c3 !important; border-color: #ca8a04 !important; box-shadow: 0 2px 10px rgba(202, 138, 4, 0.3) !important; }
+    body.light-theme .ach-name.neon-yellow, body.light-theme .ach-status.neon-yellow { color: #a16207 !important; text-shadow: none !important; }
+  </style>
+<style>
+    /* === 1. СВЕТЛО-ГОЛУБАЯ КНОПКА ДОСТИЖЕНИЙ И ЕЁ ВНУТРЕННИЕ ЛИНИИ (+5PX ВЫШЕ) === */
+    #ach-btn {
+      bottom: 50px !important;
+      border-color: #38bdf8 !important;
+      color: #38bdf8 !important;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.6), inset 0 0 6px rgba(56, 189, 248, 0.25) !important;
+    }
+    #ach-btn svg,
+    #ach-btn path,
+    #ach-btn line,
+    #ach-btn rect,
+    #ach-btn circle,
+    #ach-btn polygon {
+      stroke: #38bdf8 !important;
+      color: #38bdf8 !important;
+      filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.7)) !important;
+    }
+    #ach-btn span,
+    #ach-btn div,
+    #ach-btn i {
+      background-color: #38bdf8 !important;
+      border-color: #38bdf8 !important;
+      color: #38bdf8 !important;
+    }
+
+    /* === 2. БЕЛАЯ НЕОНОВАЯ КНОПКА ШЕСТЕРЁНКИ СЛЕВА ОТ ЛАМПОЧКИ === */
+    #settings-btn {
+      position: fixed;
+      left: 10px;
+      top: 14px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(11, 13, 22, 0.72);
+      border: 1.8px solid #ffffff;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 40;
+      padding: 0;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.65), inset 0 0 6px rgba(255, 255, 255, 0.25);
+      transition: transform 0.15s ease;
+    }
+    #settings-btn:active {
+      transform: scale(0.92);
+    }
+    #settings-btn svg {
+      width: 20px;
+      height: 20px;
+      filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.85));
+    }
+
+    /* === 3. ОКНО НАСТРОЕК С ПРОЗРАЧНОЙ РАЗМЫТОЙ ВУАЛЬЮ === */
+    #settings-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 18, 0.38);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 250;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #settings-box {
+      width: 100%;
+      max-width: 310px;
+      padding: 28px 20px;
+      border-radius: 22px;
+      background: rgba(15, 19, 34, 0.45);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 22px rgba(255, 255, 255, 0.7), inset 0 0 14px rgba(255, 255, 255, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 22px;
+      justify-items: center;
+      align-items: center;
+    }
+    .neon-circle-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.65), inset 0 0 8px rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      position: relative;
+      transition: transform 0.14s ease, opacity 0.2s ease;
+    }
+    .neon-circle-btn:active {
+      transform: scale(0.92);
+    }
+    .neon-circle-btn svg {
+      width: 34px;
+      height: 34px;
+      filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.85));
+    }
+    .neon-circle-btn.is-off {
+      opacity: 0.72;
+    }
+
+    /* === 4. СЛОЙ МОШЕК БЕЗ ЧЁРНОЙ ПОДЛОЖКИ ПОД ИГРОВЫМ ПОЛЕМ === */
+    #fireflies-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      pointer-events: none;
+      z-index: 1;
+      display: none;
+    }
+    </style>
+
+<script> src="https://unpkg.com"</script>
+<script>
+(function() {
+  if (window._vkBridgeUniversalAdapterInstalled) return;
+  window._vkBridgeUniversalAdapterInstalled = true;
+
+  const bridge = window.vkBridge;
+  let vkReady = false;
+
+  function preloadVkAds() {
+    if (!bridge) return;
+    bridge.send('VKWebAppCheckNativeAds', { ad_format: 'reward' }).catch(function() {});
+    bridge.send('VKWebAppCheckNativeAds', { ad_format: 'interstitial' }).catch(function() {});
+  }
+
+  if (bridge && typeof bridge.send === 'function') {
+    bridge.send('VKWebAppInit').then(function() {
+      vkReady = true;
+      preloadVkAds();
+    }).catch(function() {});
+  }
+
+  // Прозрачный мост: перенаправляет вызовы рекламы из игр на нативную рекламу ВК Игр (VKWebAppShowNativeAds)
+  window.YaGames = {
+    init: function() {
+      return Promise.resolve({
+        environment: { i18n: { lang: 'ru' } },
+        features: {
+          LoadingAPI: { ready: function() {} },
+          GameplayAPI: { start: function() {}, stop: function() {} }
+        },
+        getLeaderboards: function() {
+          return Promise.resolve({ setLeaderboardScore: function() {} });
+        },
+        adv: {
+          showRewardedVideo: function(opts) {
+            const cb = (opts && opts.callbacks) ? opts.callbacks : {};
+            if (cb.onOpen) cb.onOpen();
+            if (bridge && vkReady) {
+              bridge.send('VKWebAppShowNativeAds', { ad_format: 'reward' })
+                .then(function(res) {
+                  if (res && res.result) {
+                    if (cb.onRewarded) cb.onRewarded();
+                  }
+                  if (cb.onClose) cb.onClose(true);
+                  preloadVkAds();
+                })
+                .catch(function(err) {
+                  if (cb.onError) cb.onError(err);
+                  if (cb.onClose) cb.onClose(false);
+                });
+            } else {
+              // Резервный режим при локальном тестировании в браузере без ВК
+              if (cb.onRewarded) cb.onRewarded();
+              if (cb.onClose) cb.onClose(true);
+            }
+          },
+          showFullscreenAdv: function(opts) {
+            const cb = (opts && opts.callbacks) ? opts.callbacks : {};
+            if (cb.onOpen) cb.onOpen();
+            if (bridge && vkReady) {
+              bridge.send('VKWebAppShowNativeAds', { ad_format: 'interstitial' })
+                .then(function() {
+                  if (cb.onClose) cb.onClose(true);
+                  preloadVkAds();
+                })
+                .catch(function(err) {
+                  if (cb.onError) cb.onError(err);
+                  if (cb.onClose) cb.onClose(false);
+                });
+            } else {
+              if (cb.onClose) cb.onClose(true);
+            }
+          }
+        }
+      });
+    }
+  };
+})();
+</script>
+
+<script>
+(function() {
+  if (window._ghPagesPathGuardInstalled) return;
+  window._ghPagesPathGuardInstalled = true;
+  function fixRelPath(url) {
+    if (typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')) {
+      return '.' + url;
+    }
+    return url;
+  }
+  if (typeof window.fetch === 'function') {
+    const _origFetch = window.fetch;
+    window.fetch = function(input, init) {
+      return _origFetch.call(this, fixRelPath(input), init);
+    };
+  }
+  if (typeof window.Audio === 'function') {
+    const _OrigAudio = window.Audio;
+    window.Audio = function(src) {
+      return new _OrigAudio(fixRelPath(src));
+    };
+    window.Audio.prototype = _OrigAudio.prototype;
+  }
+})();
+</script>
+</head>
+<body>
+
+  <canvas id="sparks-canvas"></canvas>
+
+  <div id="ach-toast">
+    <div class="toast-badge">🏆</div>
+    <div class="toast-texts">
+      <span class="toast-kicker">Новое достижение!</span>
+      <span class="toast-title" id="toast-title">Любитель</span>
+      <span class="toast-desc" id="toast-desc">Угадано 5 слов</span>
+    </div>
+  </div>
+
+  <div id="top-bar">
+    <button id="lb-btn" type="button" title="Таблица лидеров">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+        <path d="M4 22h16"></path>
+        <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+      </svg>
+      <span>Лидеры</span>
+    </button>
+
+    <div id="score-box" title="Всего угадано слов">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
+      </svg>
+      <div class="score-info">
+        <span id="total-score">0</span>
+        <span class="score-label">Угадано</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="board"></div>
+
+  <div id="controls">
+    <button id="hint-btn" class="circle-btn" disabled title="Показать слово за рекламу">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18h6"></path>
+        <path d="M10 22h4"></path>
+        <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"></path>
+      </svg>
+    </button>
+
+    <button id="submit-btn" class="circle-btn" title="Проверить слово">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+    </button>
+
+    <button id="ach-btn" type="button" title="Достижения" aria-label="Достижения">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <circle cx="5.5" cy="6.5" r="1.7" fill="#ffe600"></circle>
+        <line x1="10" y1="6.5" x2="19.5" y2="6.5" stroke="#ffe600" stroke-width="2.2" stroke-linecap="round"></line>
+        <circle cx="5.5" cy="12" r="1.7" fill="#ffe600"></circle>
+        <line x1="10" y1="12" x2="19.5" y2="12" stroke="#ffe600" stroke-width="2.2" stroke-linecap="round"></line>
+        <circle cx="5.5" cy="17.5" r="1.7" fill="#ffe600"></circle>
+        <line x1="10" y1="17.5" x2="19.5" y2="17.5" stroke="#ffe600" stroke-width="2.2" stroke-linecap="round"></line>
+      </svg>
+    </button>
+
+    <button id="theme-switch" type="button" title="Сменить фон" aria-label="Сменить фон">
+      <span id="theme-knob"></span>
+    </button>
+  </div>
+
+  <div id="keyboard"></div>
+
+  <div id="lb-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="modal-title">Таблица лидеров</span>
+        <button id="lb-close" class="modal-close-btn" type="button">✕</button>
+      </div>
+      <div id="lb-list" class="modal-list"></div>
+    </div>
+  </div>
+
+  <div id="ach-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="modal-title">Достижения</span>
+        <button id="ach-close" class="modal-close-btn" type="button">✕</button>
+      </div>
+      <div id="ach-list" class="modal-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const LEADERBOARD_NAME = 'streak';
+    let ysdk = null;
+    let playerObj = null;
+    let isGameReadySent = false;
+
+    // 1. Переключатель фона
+    const themeSwitchBtn = document.getElementById('theme-switch');
+
+    function applySavedTheme() {
+      const savedTheme = localStorage.getItem('neon_word_theme');
+      const isGradient = savedTheme === 'gradient';
+      document.body.classList.toggle('gradient-theme', isGradient);
+      themeSwitchBtn.classList.toggle('is-gradient', isGradient);
+    }
+
+    themeSwitchBtn.addEventListener('click', () => {
+      const isGradientNow = document.body.classList.toggle('gradient-theme');
+      themeSwitchBtn.classList.toggle('is-gradient', isGradientNow);
+      localStorage.setItem('neon_word_theme', isGradientNow ? 'gradient' : 'dark');
+      saveProgressToCloud();
+    });
+
+    applySavedTheme();
+
+    // 2. Общий счётчик угаданных слов
+    let totalGuessedWords = parseInt(localStorage.getItem('neon_word_total_guessed') || '0', 10);
+    const totalScoreEl = document.getElementById('total-score');
+
+    function updateScoreUI() {
+      totalScoreEl.textContent = totalGuessedWords.toLocaleString('ru-RU');
+    }
+
+    async function submitScoreToYandex(score) {
+      if (!ysdk || !ysdk.leaderboards) return;
+      try {
+        await ysdk.leaderboards.setScore(LEADERBOARD_NAME, score);
+      } catch (err) {
+        console.warn("Не удалось отправить счёт в лидерборд:", err);
+      }
+    }
+
+    updateScoreUI();
+
+    // 3. Облачное сохранение и загрузка прогресса в Яндекс Играх
+    async function saveProgressToCloud() {
+      if (!playerObj) return;
+      try {
+        await playerObj.setData({
+          totalGuessedWords: totalGuessedWords,
+          winStreak: currentWinStreak,
+          maxWinStreak: maxWinStreak,
+          supermindDate: supermindUnlockDate,
+          roundInProgress: localStorage.getItem('neon_word_round_in_progress') === '1',
+          achievements: Array.from(unlockedAchievements),
+          recentHistory: recentWordsHistory.slice(-695),
+          theme: localStorage.getItem('neon_word_theme') || 'dark'
+        }, true);
+      } catch (err) {
+        console.warn("Ошибка записи облачного сохранения:", err);
+      }
+    }
+
+    async function loadProgressFromCloud() {
+      if (!playerObj) return;
+      try {
+        const cloudData = await playerObj.getData();
+        if (!cloudData || typeof cloudData !== 'object') return;
+
+        let hasLocalChanges = false;
+
+        // 1. Счётчик угаданных слов (берём максимум между облаком и устройством)
+        if (typeof cloudData.winStreak === 'number') {
+          if (cloudData.roundInProgress === true || _streakWasResetOnBoot) {
+          currentWinStreak = 0;
+          saveWinStreak();
+          localStorage.removeItem('neon_word_round_in_progress');
+          hasLocalChanges = true;
+        } else if (!_streakWasResetOnBoot && cloudData.winStreak > currentWinStreak && totalGuessedWords <= (cloudData.totalGuessedWords || 0)) {
+            currentWinStreak = cloudData.winStreak;
+            saveWinStreak();
+          } else if (currentWinStreak !== cloudData.winStreak) {
+            hasLocalChanges = true;
+          }
+        } else if (currentWinStreak > 0) {
+          hasLocalChanges = true;
+        }
+
+        if (typeof cloudData.totalGuessedWords === 'number' && cloudData.totalGuessedWords > totalGuessedWords) {
+          totalGuessedWords = cloudData.totalGuessedWords;
+          localStorage.setItem('neon_word_total_guessed', String(totalGuessedWords));
+          updateScoreUI();
+        } else if (totalGuessedWords > (cloudData.totalGuessedWords || 0)) {
+          hasLocalChanges = true;
+        }
+
+        // 2. Объединяем достижения из облака и с устройства
+        if (typeof cloudData.supermindDate === 'string' && cloudData.supermindDate && !supermindUnlockDate) {
+          supermindUnlockDate = cloudData.supermindDate;
+          localStorage.setItem('neon_word_supermind_date', supermindUnlockDate);
+        }
+        if (typeof cloudData.maxWinStreak === 'number' && cloudData.maxWinStreak > maxWinStreak) {
+          maxWinStreak = cloudData.maxWinStreak;
+          localStorage.setItem('neon_word_max_win_streak', String(maxWinStreak));
+        }
+        if (Array.isArray(cloudData.achievements)) {
+          const prevSize = unlockedAchievements.size;
+          cloudData.achievements.forEach(id => unlockedAchievements.add(id));
+          if (unlockedAchievements.size > prevSize) {
+            saveAchievements();
+          }
+          if (unlockedAchievements.size > cloudData.achievements.length) {
+            hasLocalChanges = true;
+          }
+        } else if (unlockedAchievements.size > 0) {
+          hasLocalChanges = true;
+        }
+
+        // 3. Синхронизация истории сыгранных слов
+        if (Array.isArray(cloudData.recentHistory) && cloudData.recentHistory.length > 0) {
+          const mergedSet = new Set(cloudData.recentHistory.concat(recentWordsHistory));
+          recentWordsHistory = Array.from(mergedSet).slice(-695);
+          localStorage.setItem('neon_word_recent_history', JSON.stringify(recentWordsHistory));
+        }
+
+        // 4. Тема оформления (если на новом устройстве тема ещё не выбиралась)
+        if (!localStorage.getItem('neon_word_theme') && typeof cloudData.theme === 'string') {
+          localStorage.setItem('neon_word_theme', cloudData.theme);
+          applySavedTheme();
+        }
+
+        // Отправляем актуальный счёт в таблицу лидеров и обновляем облако при необходимости
+        if (totalGuessedWords > 0) {
+          await submitScoreToYandex(encodeLeaderboardScore(totalGuessedWords, maxWinStreak));
+        }
+        if (hasLocalChanges) {
+          await saveProgressToCloud();
+        }
+      } catch (err) {
+        console.warn("Ошибка чтения облачного сохранения:", err);
+      }
+    }
+    // 4. Система достижений
+        let _streakWasResetOnBoot = false;
+    let currentWinStreak = parseInt(localStorage.getItem('neon_word_win_streak') || '0', 10);
+    if (localStorage.getItem('neon_word_round_in_progress') === '1') {
+      currentWinStreak = 0;
+      localStorage.setItem('neon_word_win_streak', '0');
+      localStorage.removeItem('neon_word_round_in_progress');
+      _streakWasResetOnBoot = true;
+    }
+
+    let maxWinStreak = Math.max(currentWinStreak, parseInt(localStorage.getItem('neon_word_max_win_streak') || '0', 10));
+    function updateMaxWinStreak() {
+      if (currentWinStreak > maxWinStreak) {
+        maxWinStreak = currentWinStreak;
+      }
+      localStorage.setItem('neon_word_max_win_streak', String(maxWinStreak));
+    }
+    updateMaxWinStreak();
+
+    function saveWinStreak() {
+      updateMaxWinStreak();
+      localStorage.setItem('neon_word_win_streak', String(currentWinStreak));
+    }
+
+    const ACHIEVEMENTS_CONFIG = Array.of(
+      { id: 'w5',      title: 'Любитель',   desc: 'Угадано 5 слов',                  target: 5,  type: 'words' },
+      { id: 'w10',     title: 'Знаток',     desc: 'Угадано 10 слов',                 target: 10, type: 'words' },
+      { id: 'w50',     title: 'Специалист', desc: 'Угадано 50 слов',                 target: 50, type: 'words' },
+      { id: 'w100',    title: 'Эксперт',    desc: 'Угадано 100 слов',                target: 100, type: 'words' },
+      { id: 'w300',    title: 'Капитан',      desc: 'Угадано 300 слов',                target: 300, type: 'words' },
+      { id: 'w500',    title: 'Гроссмейстер', desc: 'Угадано 500 слов',                target: 500, type: 'words' },
+      { id: 'w800',    title: 'Магистр',      desc: 'Угадано 800 слов',                target: 800, type: 'words' },
+      { id: 'w1000',   title: 'Маэстро',      desc: 'Угадано 1000 слов',               target: 1000, type: 'words' },
+      { id: 'streak5', title: 'Профи',      desc: 'Одержать серию из 5 побед',       target: 5,  type: 'streak' },
+      { id: 'streak10',title: 'Мастер',     desc: 'Одержать серию из 10 побед',      target: 10, type: 'streak' },
+      { id: 'streak20',title: 'Сверхразум', desc: 'Одержать серию из 20 побед',      target: 20, type: 'streak' },
+      { id: 'try3',    title: 'Гений',      desc: 'Слово угадано с 3-й попытки',     target: null },
+      { id: 'try2',    title: 'Мудрец',     desc: 'Слово угадано со 2-й попытки',    target: null },
+      { id: 'try1',    title: 'Везунчик',   desc: 'Слово угадано с 1-й попытки',     target: null },
+      { id: 'top3',    title: 'Лидер',      desc: 'Топ-10 в таблице лидеров',         target: null }
+    );
+
+    let unlockedAchievements = new Set();
+    try {
+      const savedAch = JSON.parse(localStorage.getItem('neon_word_achievements') || '[]');
+      if (Array.isArray(savedAch)) {
+        unlockedAchievements = new Set(savedAch);
+      }
+    } catch (e) {}
+
+    function saveAchievements() {
+      localStorage.setItem('neon_word_achievements', JSON.stringify(Array.from(unlockedAchievements)));
+    }
+
+    const achBtn = document.getElementById('ach-btn');
+    const achModal = document.getElementById('ach-modal');
+    const achClose = document.getElementById('ach-close');
+    const achList = document.getElementById('ach-list');
+
+    achBtn.addEventListener('click', openAchievementsModal);
+    achClose.addEventListener('click', () => achModal.classList.remove('open'));
+    achModal.addEventListener('click', (e) => {
+      if (e.target === achModal) achModal.classList.remove('open');
+    });
+
+    function openAchievementsModal() {
+      achList.innerHTML = '';
+      ACHIEVEMENTS_CONFIG.forEach(item => {
+        const isDone = unlockedAchievements.has(item.id);
+        const row = document.createElement('div');
+        row.className = isDone ? 'ach-row unlocked' : 'ach-row';
+        if (isDone && item.id === 'streak20') {
+          row.style.cursor = 'pointer';
+          row.onclick = function() { if (window.openSupermindCertModal) window.openSupermindCertModal(false); };
+        }
+
+        const info = document.createElement('div');
+        info.className = 'ach-info';
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'ach-name';
+        nameEl.textContent = item.title;
+
+        const descEl = document.createElement('span');
+        descEl.className = 'ach-desc';
+        descEl.textContent = item.desc;
+
+        info.appendChild(nameEl);
+        info.appendChild(descEl);
+
+        const statusEl = document.createElement('span');
+        statusEl.className = 'ach-status';
+        if (isDone) {
+          statusEl.textContent = '✓ Получено';
+        } else if (item.target !== null) {
+          const val = item.type === 'streak' ? currentWinStreak : totalGuessedWords;
+          const cur = Math.min(val, item.target);
+          statusEl.textContent = `${cur}/${item.target}`;
+        } else {
+          statusEl.textContent = '🔒';
+        }
+
+        row.appendChild(info);
+        row.appendChild(statusEl);
+        achList.appendChild(row);
+      });
+      
+      const summaryRow = document.createElement('div');
+      summaryRow.className = 'ach-row streak-summary';
+      const sInfo = document.createElement('div');
+      sInfo.className = 'ach-info';
+      const sName = document.createElement('span');
+      sName.className = 'ach-name neon-yellow';
+      sName.textContent = 'Серия побед';
+      sInfo.appendChild(sName);
+      const sDesc = document.createElement('span');
+      sDesc.className = 'ach-desc';
+      sDesc.textContent = 'Текущая/Рекорд';
+      sInfo.appendChild(sDesc);
+      const sVal = document.createElement('span');
+      sVal.className = 'ach-status neon-yellow';
+      sVal.textContent = currentWinStreak + '/' + maxWinStreak;
+      summaryRow.appendChild(sInfo);
+      summaryRow.appendChild(sVal);
+      achList.appendChild(summaryRow);
+      achModal.classList.add('open');
+    }
+
+    async function checkAchievementsOnWin(attemptNumber) {
+      const newlyUnlocked = Array.of();
+
+      ACHIEVEMENTS_CONFIG.forEach(item => {
+        const val = item.type === 'streak' ? currentWinStreak : totalGuessedWords;
+        if (item.target !== null && val >= item.target && !unlockedAchievements.has(item.id)) {
+          unlockedAchievements.add(item.id);if(item.id==='streak20'&&window.ensureSupermindDate){window.ensureSupermindDate();}
+          newlyUnlocked.push(item);
+        }
+      });
+
+      if (attemptNumber === 3 && !unlockedAchievements.has('try3')) {
+        unlockedAchievements.add('try3');
+        newlyUnlocked.push(ACHIEVEMENTS_CONFIG.find(a => a.id === 'try3'));
+      }
+      if (attemptNumber === 2 && !unlockedAchievements.has('try2')) {
+        unlockedAchievements.add('try2');
+        newlyUnlocked.push(ACHIEVEMENTS_CONFIG.find(a => a.id === 'try2'));
+      }
+      if (attemptNumber === 1 && !unlockedAchievements.has('try1')) {
+        unlockedAchievements.add('try1');
+        newlyUnlocked.push(ACHIEVEMENTS_CONFIG.find(a => a.id === 'try1'));
+      }
+
+      if (!unlockedAchievements.has('top3') && ysdk && ysdk.leaderboards) {
+        try {
+          const res = await ysdk.leaderboards.getEntries(LEADERBOARD_NAME, {
+            quantityTop: 10,
+            includeUser: true,
+            quantityAround: 0
+          });
+          if (res && res.userRank && res.userRank >= 1 && res.userRank <= 10) {
+            unlockedAchievements.add('top3');
+            newlyUnlocked.push(ACHIEVEMENTS_CONFIG.find(a => a.id === 'top3'));
+          }
+        } catch (err) {}
+      }
+
+      if (newlyUnlocked.length > 0) {
+        saveAchievements();
+      }
+      return newlyUnlocked;
+    }
+
+    async function showUnlockedAchievementsSequence(list) {
+      const toastEl = document.getElementById('ach-toast');
+      const titleEl = document.getElementById('toast-title');
+      const descEl = document.getElementById('toast-desc');
+
+      for (let i = 0; i < list.length; i++) {
+        const ach = list.at(i);
+        titleEl.textContent = ach.title;
+        descEl.textContent = ach.desc;
+
+        launchYellowSparks();
+        toastEl.classList.add('show');
+        if (ach && ach.id === 'streak20' && window.openSupermindCertModal) { window.openSupermindCertModal(true); }
+        await sleep(2600);
+        toastEl.classList.remove('show');
+
+        if (i < list.length - 1) {
+          await sleep(400);
+        }
+      }
+    }
+    // 5. Окно таблицы лидеров Яндекс Игр с аватарками
+    const lbBtn = document.getElementById('lb-btn');
+    const lbModal = document.getElementById('lb-modal');
+    const lbClose = document.getElementById('lb-close');
+    const lbList = document.getElementById('lb-list');
+
+    lbBtn.addEventListener('click', openLeaderboard);
+    lbClose.addEventListener('click', () => lbModal.classList.remove('open'));
+    lbModal.addEventListener('click', (e) => {
+      if (e.target === lbModal) lbModal.classList.remove('open');
+    });
+
+    
+    function encodeLeaderboardScore(wordsCnt, streakRec) {
+      var w = Math.min(999999, Math.max(0, Number(wordsCnt) || 0));
+      var s = Math.max(0, Number(streakRec) || 0);
+      return s * 1000000 + w;
+    }
+    function formatLeaderboardScore(rawScore) {
+      var num = Number(rawScore) || 0;
+      if (num >= 1000000) {
+        var s = Math.floor(num / 1000000);
+        var w = num % 1000000;
+        return w + '/' + s;
+      }
+      return num + '/0';
+    }
+
+    async function openLeaderboard() {
+      lbModal.classList.add('open');
+      lbList.innerHTML = '<div style="text-align:center; padding:20px; color:#ccc;">Загрузка рейтинга...</div>';
+
+      if (!ysdk || !ysdk.leaderboards) {
+        lbList.innerHTML = `<div style="text-align:center; padding:16px; color:#ccc;">Таблица лидеров доступна на платформе Яндекс Игры.<br><br>Ваш результат (слова/серия): <b style="color:#00ff66;">${totalGuessedWords}/${maxWinStreak}</b></div>`;
+        return;
+      }
+
+      try {
+        const res = await ysdk.leaderboards.getEntries(LEADERBOARD_NAME, {
+          quantityTop: 10,
+          includeUser: true,
+          quantityAround: 3
+        });
+
+        lbList.innerHTML = '';
+
+        if (res && res.userRank && res.userRank >= 1 && res.userRank <= 10 && !unlockedAchievements.has('top3')) {
+          unlockedAchievements.add('top3');
+          saveAchievements();
+          saveProgressToCloud();
+        }
+
+        if (!res || !res.entries || res.entries.length === 0) {
+          lbList.innerHTML = '<div style="text-align:center; padding:20px; color:#ccc;">Пока нет записей. Станьте первым лидером!</div>';
+          return;
+        }
+
+        res.entries.forEach(entry => {
+          const row = document.createElement('div');
+          row.className = 'lb-row';
+          if (res.userRank && entry.rank === res.userRank) {
+            row.classList.add('is-me');
+          }
+
+          const rankSpan = document.createElement('span');
+          rankSpan.className = 'lb-rank';
+          rankSpan.textContent = `#${entry.rank}`;
+
+          const avatarImg = document.createElement('img');
+          avatarImg.className = 'lb-avatar';
+          if (entry.player && entry.player.getAvatarSrc) {
+            avatarImg.src = entry.player.getAvatarSrc('small');
+          }
+          avatarImg.onerror = () => { avatarImg.style.display = 'none'; };
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'lb-name';
+          const rawName = entry.player && entry.player.publicName ? entry.player.publicName : 'Игрок';
+          nameSpan.textContent = rawName;
+
+          const scoreSpan = document.createElement('span');
+          scoreSpan.className = 'lb-score';
+          scoreSpan.textContent = formatLeaderboardScore(entry.score);
+
+          row.appendChild(rankSpan);
+          row.appendChild(avatarImg);
+          row.appendChild(nameSpan);
+          row.appendChild(scoreSpan);
+          lbList.appendChild(row);
+        });
+      } catch (err) {
+        console.warn("Ошибка загрузки лидерборда:", err);
+        lbList.innerHTML = `<div style="text-align:center; padding:16px; color:#ff2a55;">Не удалось загрузить таблицу лидеров.<br><span style="color:#ccc; font-size:12px;">Убедитесь, что лидерборд "${LEADERBOARD_NAME}" создан в консоли.</span></div>`;
+      }
+    }
+
+    // 6. Словарь и умная колода (память запрета до 695 слов без повторов)
+    const FALLBACK_LIST = Array.of("ОКЕАН", "ЗЕМЛЯ", "ВЕТЕР", "ОГОНЬ", "ВОЛНА", "КНИГА", "ГОРОД", "БЕРЕГ");
+
+    const GAME_SECRET_WORDS = (typeof SECRET_WORDS !== 'undefined' && Array.isArray(SECRET_WORDS) && SECRET_WORDS.length > 0)
+      ? SECRET_WORDS.filter(w => typeof w === 'string' && w.length === 5)
+      : FALLBACK_LIST;
+
+    const ALL_DICTIONARY = (typeof DICTIONARY !== 'undefined' && Array.isArray(DICTIONARY) && DICTIONARY.length > 0)
+      ? DICTIONARY.filter(w => typeof w === 'string' && w.length === 5)
+      : Array.of();
+
+    const WORDS_SET = new Set(GAME_SECRET_WORDS.concat(ALL_DICTIONARY));
+
+    let recentWordsHistory = Array.of();
+    try {
+      const savedHist = JSON.parse(localStorage.getItem('neon_word_recent_history') || '[]');
+      if (Array.isArray(savedHist)) {
+        recentWordsHistory = savedHist;
+      }
+    } catch (e) {}
+
+    function pickNextSmartWord(previousWord) {
+      const maxHistory = Math.min(695, Math.max(1, GAME_SECRET_WORDS.length - 5));
+      const recentSet = new Set(recentWordsHistory.slice(-maxHistory));
+      const prevFirstChar = previousWord ? previousWord.charAt(0) : "";
+
+      let candidates = GAME_SECRET_WORDS.filter(w => !recentSet.has(w) && w.charAt(0) !== prevFirstChar);
+
+      if (candidates.length === 0) {
+        candidates = GAME_SECRET_WORDS.filter(w => !recentSet.has(w));
+      }
+
+      if (candidates.length === 0) {
+        candidates = GAME_SECRET_WORDS.filter(w => w.charAt(0) !== prevFirstChar);
+      }
+
+      if (candidates.length === 0) {
+        candidates = GAME_SECRET_WORDS;
+      }
+
+      const chosen = candidates.at(Math.floor(Math.random() * candidates.length));
+
+      recentWordsHistory.push(chosen);
+      if (recentWordsHistory.length > maxHistory) {
+        recentWordsHistory = recentWordsHistory.slice(-maxHistory);
+      }
+      localStorage.setItem('neon_word_recent_history', JSON.stringify(recentWordsHistory));
+
+      return chosen;
+    }
+    const KEYBOARD_ROWS = Array.of(
+      Array.of('Й','Ц','У','К','Е','Ё','Н','Г','Ш','Щ','З','Х'),
+      Array.of('Ф','Ы','В','А','П','Р','О','Л','Д','Ж','Э','Ъ'),
+      Array.of('Я','Ч','С','М','И','Т','Ь','Б','Ю','DEL')
+    );
+
+    let secretWord = "";
+    let currentRow = 0;
+    let currentCol = 0;
+    let grid = Array.from({ length: 6 }, () => Array(5).fill(""));
+    let isAnimating = false;
+    let isGameOver = false;
+    let canUseHint = false;
+
+    const boardEl = document.getElementById('board');
+    const keyboardEl = document.getElementById('keyboard');
+    const submitBtn = document.getElementById('submit-btn');
+    const hintBtn = document.getElementById('hint-btn');
+    const keyElements = new Map();
+
+    function notifyGameReady() {
+      if (isGameReadySent) return;
+      if (ysdk && ysdk.features && ysdk.features.LoadingAPI) {
+        ysdk.features.LoadingAPI.ready();
+        isGameReadySent = true;
+      }
+    }
+
+    function showInterstitialAndNextRound() {
+      if (isAnimating) return;
+      isAnimating = true;
+
+      if (ysdk && ysdk.adv && ysdk.adv.showFullscreenAdv) {
+        ysdk.adv.showFullscreenAdv({
+          callbacks: {
+            onClose: function(wasShown) {
+              startNewRound();
+            },
+            onError: function(error) {
+              console.warn("Ошибка межстраничной рекламы:", error);
+              startNewRound();
+            }
+          }
+        });
+      } else {
+        startNewRound();
+      }
+    }
+
+    function buildBoard() {
+      boardEl.innerHTML = "";
+      for (let r = 0; r < 6; r++) {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'row';
+        rowEl.id = `row-${r}`;
+        for (let c = 0; c < 5; c++) {
+          const tileEl = document.createElement('div');
+          tileEl.className = 'tile';
+          tileEl.id = `tile-${r}-${c}`;
+          rowEl.appendChild(tileEl);
+        }
+        boardEl.appendChild(rowEl);
+      }
+    }
+
+    function buildKeyboard() {
+      keyboardEl.innerHTML = "";
+      KEYBOARD_ROWS.forEach(rowKeys => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'kb-row';
+        rowKeys.forEach(keyVal => {
+          const btn = document.createElement('button');
+          btn.className = 'key';
+          if (keyVal === 'DEL') {
+            btn.classList.add('key-del');
+            btn.innerHTML = `
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
+                <line x1="18" y1="9" x2="12" y2="15"></line>
+                <line x1="12" y1="9" x2="18" y2="15"></line>
+              </svg>`;
+            btn.onclick = handleDelete;
+          } else {
+            btn.textContent = keyVal.toLowerCase();
+            btn.onclick = () => handleLetter(keyVal);
+            keyElements.set(keyVal, btn);
+          }
+          rowEl.appendChild(btn);
+        });
+        keyboardEl.appendChild(rowEl);
+      });
+    }
+
+    function startNewRound() {
+      localStorage.removeItem('neon_word_round_in_progress');
+      window._isRevealingHint = false;
+      const lastSavedWord = recentWordsHistory.length > 0
+        ? recentWordsHistory.at(recentWordsHistory.length - 1)
+        : secretWord;
+      secretWord = pickNextSmartWord(lastSavedWord);
+
+      currentRow = 0;
+      currentCol = 0;
+      grid = Array.from({ length: 6 }, () => Array(5).fill(""));
+      isAnimating = false;
+      isGameOver = false;
+      canUseHint = false;
+      hintBtn.disabled = true;
+
+      for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 5; c++) {
+          const tile = document.getElementById(`tile-${r}-${c}`);
+          tile.textContent = "";
+          tile.className = "tile";
+        }
+      }
+
+      keyElements.forEach(btn => {
+        btn.className = "key";
+      });
+    }
+
+    function handleLetter(letter) {
+      if (isAnimating || isGameOver) return;
+      if (currentCol < 5) {
+        grid.at(currentRow).splice(currentCol, 1, letter);
+        const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+        tile.textContent = letter.toLowerCase();
+        currentCol++;
+      }
+    }
+
+    function handleDelete() {
+      if (isAnimating || isGameOver) return;
+      if (currentCol > 0) {
+        currentCol--;
+        grid.at(currentRow).splice(currentCol, 1, "");
+        const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+        tile.textContent = "";
+      }
+    }
+
+    async function handleSubmit() {
+      if (isAnimating) return;
+
+      if (isGameOver && canUseHint) {
+        showInterstitialAndNextRound();
+        return;
+      }
+      if (isGameOver) return;
+
+      if (currentCol < 5) {
+        triggerInvalidShake();
+        return;
+      }
+
+      const guess = grid.at(currentRow).join("");
+      if (!WORDS_SET.has(guess)) {
+        triggerInvalidShake();
+        return;
+      }
+
+      isAnimating = true;
+      const evaluation = evaluateWord(guess, secretWord);
+
+      for (let c = 0; c < 5; c++) {
+        const tile = document.getElementById(`tile-${currentRow}-${c}`);
+        const stateClass = evaluation.at(c);
+        const letter = guess.charAt(c);
+
+        tile.classList.add('flipping');
+
+        await sleep(500);
+        tile.classList.add(stateClass);
+        updateKeyColor(letter, stateClass);
+        if (c === 4 && guess === secretWord && window._playWinSalut) { setTimeout(window._playWinSalut, 280); }
+
+        await sleep(500);
+        tile.classList.remove('flipping');
+      }
+
+      const isWin = guess === secretWord;
+
+      if (isWin) {
+        const attemptNumber = currentRow + 1;
+        for (let c = 0; c < 5; c++) {
+          const tile = document.getElementById(`tile-${currentRow}-${c}`);
+          tile.className = 'tile state-green';
+        }
+        launchYellowSparks();
+
+        totalGuessedWords++;
+        localStorage.removeItem('neon_word_round_in_progress');
+        currentWinStreak++;
+        saveWinStreak();
+        localStorage.setItem('neon_word_total_guessed', String(totalGuessedWords));
+        updateScoreUI();
+        await submitScoreToYandex(encodeLeaderboardScore(totalGuessedWords, maxWinStreak));
+
+        isGameOver = true;
+
+        const newAchs = await checkAchievementsOnWin(attemptNumber);
+        await saveProgressToCloud();
+
+        if (newAchs.length > 0) {
+          await sleep(2200);
+          await showUnlockedAchievementsSequence(newAchs);
+          await sleep(1000);
+        } else {
+          await sleep(5000);
+        }
+
+        isAnimating = false;
+        showInterstitialAndNextRound();
+        return;
+      }
+
+      if (currentRow === 5) {
+        await sleep(300);
+        for (let c = 0; c < 5; c++) {
+          const tile = document.getElementById(`tile-${currentRow}-${c}`);
+          tile.className = 'tile state-red';
+        }
+        isGameOver = true;
+        isAnimating = false;
+        canUseHint = true;
+        hintBtn.disabled = false;
+        localStorage.removeItem('neon_word_round_in_progress');
+        currentWinStreak = 0;
+        saveWinStreak();
+        saveProgressToCloud();
+        return;
+      }
+
+      currentRow++;
+      currentCol = 0;
+      isAnimating = false;
+    }
+
+    function triggerInvalidShake() {
+      const rowEl = document.getElementById(`row-${currentRow}`);
+      rowEl.classList.remove('shake');
+      void rowEl.offsetWidth;
+      rowEl.classList.add('shake');
+
+      if (navigator.vibrate) {
+        navigator.vibrate(200);
+      }
+    }
+    function evaluateWord(guess, target) {
+      if (localStorage.getItem('neon_word_round_in_progress') !== '1') {
+        localStorage.setItem('neon_word_round_in_progress', '1');
+        if (typeof saveProgressToCloud === 'function') saveProgressToCloud();
+      }
+      const result = Array.of();
+
+      for (let i = 0; i < 5; i++) {
+        const ch = guess.charAt(i);
+        if (ch === target.charAt(i)) {
+          result.push('state-green');
+        } else if (target.includes(ch)) {
+          result.push('state-blue');
+        } else {
+          result.push('state-red');
+        }
+      }
+
+      return result;
+    }
+
+    function updateKeyColor(letter, newState) {
+      const btn = keyElements.get(letter);
+      if (!btn) return;
+      if (btn.classList.contains('state-green')) return;
+      if (btn.classList.contains('state-blue') && newState === 'state-red') return;
+
+      btn.classList.remove('state-green', 'state-blue', 'state-red');
+      btn.classList.add(newState);
+    }
+
+    hintBtn.addEventListener('click', () => {
+      if (!canUseHint || isAnimating) return;
+
+      if (ysdk && ysdk.adv && ysdk.adv.showRewardedVideo) {
+        ysdk.adv.showRewardedVideo({
+          callbacks: {
+            onRewarded: () => {
+              revealSecretWord();
+            },
+            onError: (e) => {
+              console.warn("Ошибка показа рекламы за вознаграждение:", e);
+            }
+          }
+        });
+      } else {
+        revealSecretWord();
+      }
+    });
+
+    async function revealSecretWord() {
+      window._isRevealingHint = true;
+      canUseHint = false;
+      hintBtn.disabled = true;
+      isAnimating = true;
+
+      for (let c = 0; c < 5; c++) {
+        const tile = document.getElementById(`tile-5-${c}`);
+        tile.classList.add('flipping');
+
+        await sleep(500);
+        tile.textContent = secretWord.charAt(c).toLowerCase();
+        tile.className = 'tile flipping state-green';
+
+        await sleep(500);
+        tile.classList.remove('flipping');
+      }
+
+      isAnimating = false;
+      setTimeout(startNewRound, 2000);
+    }
+
+    function launchYellowSparks() {
+      const canvas = document.getElementById('sparks-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const sparks = Array.of();
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height * 0.4;
+
+      for (let i = 0; i < 85; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 7;
+        sparks.push({
+          x: centerX,
+          y: centerY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2,
+          life: 1,
+          decay: 0.012 + Math.random() * 0.015,
+          size: 2 + Math.random() * 3
+        });
+      }
+
+      function animateSparks() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let active = false;
+
+        sparks.forEach(s => {
+          if (s.life <= 0) return;
+          active = true;
+          s.x += s.vx;
+          s.y += s.vy;
+          s.vy += 0.12;
+          s.life -= s.decay;
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, s.life);
+          ctx.fillStyle = '#ffe600';
+          ctx.shadowColor = '#ffe600';
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        if (active) {
+          requestAnimationFrame(animateSparks);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      animateSparks();
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    submitBtn.addEventListener('click', handleSubmit);
+
+    document.addEventListener('keydown', (e) => {
+      if (lbModal.classList.contains('open') || achModal.classList.contains('open')) {
+        if (e.key === 'Escape' || e.key === 'Enter') {
+          lbModal.classList.remove('open');
+          achModal.classList.remove('open');
+        }
+        return;
+      }
+
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        handleDelete();
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleSubmit();
+        return;
+      }
+
+      const upperKey = e.key.toUpperCase();
+      if (/^[А-ЯЁ]$/.test(upperKey)) {
+        e.preventDefault();
+        handleLetter(upperKey);
+      }
+    });
+
+    buildBoard();
+    buildKeyboard();
+    startNewRound();
+
+    if (window.YaGames) {
+      YaGames.init().then(async sdk => {
+        ysdk = sdk;
+        try {
+          playerObj = await ysdk.getPlayer({ scopes: false });
+          await loadProgressFromCloud();
+        } catch (e) {
+          console.warn("Облачные сохранения временно недоступны:", e);
+        }
+        notifyGameReady();
+        if (totalGuessedWords > 0) {
+          submitScoreToYandex(encodeLeaderboardScore(totalGuessedWords, maxWinStreak));
+        }
+      }).catch(err => {
+        console.warn("SDK не инициализирован локально:", err);
+      });
+    }
+  </script>
+
+    <canvas id="fireflies-canvas"></canvas>
+
+    <button id="settings-btn" type="button" aria-label="Настройки">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </button>
+
+    <div id="settings-modal">
+      <div id="settings-box">
+        <div id="settings-grid">
+          <!-- 1. Динамик повернутый строго НАЛЕВО (широкий раструб слева, тыльная часть справа, волны влево) -->
+          <button id="toggle-sfx-btn" class="neon-circle-btn" type="button" aria-label="Звуки">
+            <svg viewBox="0 0 36 36" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 9 20 15 26 15 26 21 20 21 12 27 12 9"></polygon>
+              <path d="M8.5 14a6 6 0 0 0 0 8"></path>
+              <path d="M5.5 11.5a9.5 9.5 0 0 0 0 13"></path>
+              <line class="slash-line" x1="29" y1="7" x2="7" y2="29" stroke="#ffffff" stroke-width="2.6" style="display:none;"></line>
+            </svg>
+          </button>
+
+          <!-- 2. Две сдвоенные нотки -->
+          <button id="toggle-music-btn" class="neon-circle-btn" type="button" aria-label="Музыка">
+            <svg viewBox="0 0 36 36" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 24V10l12-3v14"></path>
+              <circle cx="11" cy="24" r="3"></circle>
+              <circle cx="23" cy="21" r="3"></circle>
+              <line class="slash-line" x1="29" y1="7" x2="7" y2="29" stroke="#ffffff" stroke-width="2.6" style="display:none;"></line>
+            </svg>
+          </button>
+
+          <!-- 3. Маленький телефончик с антенной и волнами вибрации, повернутый на 45° налево -->
+          <button id="toggle-vibro-btn" class="neon-circle-btn" type="button" aria-label="Вибрация">
+            <svg viewBox="0 0 36 36" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <g transform="rotate(-45 18 18)">
+                <rect x="13" y="10" width="10" height="17" rx="2"></rect>
+                <line x1="20" y1="10" x2="20" y2="6.5"></line>
+                <circle cx="18" cy="24" r="0.8" fill="#ffffff"></circle>
+                <path d="M9.5 14c-1.2 2-1.2 6 0 8"></path>
+                <path d="M7 12c-1.8 3.2-1.8 8.8 0 12"></path>
+                <path d="M26.5 14c1.2 2 1.2 6 0 8"></path>
+                <path d="M29 12c1.8 3.2 1.8 8.8 0 12"></path>
+              </g>
+              <line class="slash-line" x1="29" y1="7" x2="7" y2="29" stroke="#ffffff" stroke-width="2.6" style="display:none;"></line>
+            </svg>
+          </button>
+
+          <!-- 4. Кнопка Play (треугольник в кружочке) -->
+          <button id="close-settings-btn" class="neon-circle-btn" type="button" aria-label="Продолжить">
+            <svg viewBox="0 0 36 36" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="14 11 26 18 14 25 14 11" fill="rgba(255,255,255,0.22)"></polygon>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    
+<script>
+    (function() {
+      const cfg = {
+        sfx: localStorage.getItem('nw_cfg_sfx') !== '0',
+        music: localStorage.getItem('nw_cfg_music') !== '0',
+        vibro: localStorage.getItem('nw_cfg_vibro') !== '0'
+      };
+
+      if (navigator.vibrate) {
+        const origVibrate = navigator.vibrate.bind(navigator);
+        navigator.vibrate = function(pattern) {
+          if (!cfg.vibro) return false;
+          return origVibrate(pattern);
+        };
+      }
+
+      let audioCtx = null;
+      let isAdPaused = false;
+      let ambientTimer = null;
+      let birdsTimer = null;
+      let activeBgNodes = Array.of();
+
+      function ensureAudio() {
+        if (!cfg.sfx && !cfg.music) return null;
+        const sm = document.getElementById('settings-modal');
+        if (sm && sm.style.display === 'flex') return audioCtx;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended' && !isAdPaused) {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function isColorfulThemeActive() {
+        const b = document.body;
+        const h = document.documentElement;
+        const cls = (b.className + ' ' + h.className).toLowerCase();
+        if (cls.includes('color') || cls.includes('rainbow') || cls.includes('light') || cls.includes('gradient') || cls.includes('theme-2')) {
+          return true;
+        }
+        const bg = window.getComputedStyle(b).backgroundImage;
+        if (bg && bg !== 'none' && bg.includes('gradient')) return true;
+        return false;
+      }
+
+      
+      // === ЖЕЛЕЗНАЯ ПАУЗА ДЛЯ РЕКЛАМЫ ЯНДЕКС ИГР (game_api_pause / game_api_resume + SDK wrap) ===
+      window._adPauseAudio = pauseAllGameAudioForAd;
+      window._adResumeAudio = resumeAllGameAudioAfterAd;
+      function pauseAllGameAudioForAd() {
+        isAdPaused = true;
+        stopAllBackgroundAudio();
+        if (typeof stopBirdsAudio === 'function') stopBirdsAudio();
+        if (typeof stopSalutAudio === 'function') stopSalutAudio();
+        if (audioCtx && audioCtx.state === 'running') {
+          audioCtx.suspend().catch(() => {});
+        }
+      }
+
+      function resumeAllGameAudioAfterAd() {
+        isAdPaused = false;
+        if (!document.hidden) {
+          syncThemeAudioAndFireflies();
+        }
+      }
+
+      // Управление паузой через прямые колбэки рекламы и game_api_pause
+
+      function bindYsdkPauseEvents(sdkObj) {
+        if (!sdkObj || sdkObj._pauseEventsBound) return;
+        sdkObj._pauseEventsBound = true;
+
+        if (typeof sdkObj.on === 'function') {
+          sdkObj.on('game_api_pause', pauseAllGameAudioForAd);
+          sdkObj.on('game_api_resume', resumeAllGameAudioAfterAd);
+        }
+
+        if (sdkObj.adv) {
+          if (typeof sdkObj.adv.showFullscreenAdv === 'function') {
+            const origFull = sdkObj.adv.showFullscreenAdv.bind(sdkObj.adv);
+            sdkObj.adv.showFullscreenAdv = function(opts) {
+              opts = opts || {};
+              opts.callbacks = opts.callbacks || {};
+              const oOpen = opts.callbacks.onOpen;
+              const oClose = opts.callbacks.onClose;
+              const oErr = opts.callbacks.onError;
+              pauseAllGameAudioForAd();
+              opts.callbacks.onOpen = function() { pauseAllGameAudioForAd(); if (oOpen) oOpen.apply(this, arguments); };
+              opts.callbacks.onClose = function() { resumeAllGameAudioAfterAd(); if (oClose) oClose.apply(this, arguments); };
+              opts.callbacks.onError = function() { resumeAllGameAudioAfterAd(); if (oErr) oErr.apply(this, arguments); };
+              return origFull(opts);
+            };
+          }
+
+          if (typeof sdkObj.adv.showRewardedVideo === 'function') {
+            const origRew = sdkObj.adv.showRewardedVideo.bind(sdkObj.adv);
+            sdkObj.adv.showRewardedVideo = function(opts) {
+              opts = opts || {};
+              opts.callbacks = opts.callbacks || {};
+              const oOpen = opts.callbacks.onOpen;
+              const oClose = opts.callbacks.onClose;
+              const oErr = opts.callbacks.onError;
+              pauseAllGameAudioForAd();
+              opts.callbacks.onOpen = function() { pauseAllGameAudioForAd(); if (oOpen) oOpen.apply(this, arguments); };
+              opts.callbacks.onClose = function() { resumeAllGameAudioAfterAd(); if (oClose) oClose.apply(this, arguments); };
+              opts.callbacks.onError = function() { resumeAllGameAudioAfterAd(); if (oErr) oErr.apply(this, arguments); };
+              return origRew(opts);
+            };
+          }
+        }
+      }
+
+      if (window.YaGames && typeof window.YaGames.init === 'function' && !window.YaGames._patchedInit) {
+        window.YaGames._patchedInit = true;
+        const origYaInit = window.YaGames.init.bind(window.YaGames);
+        window.YaGames.init = function() {
+          return origYaInit.apply(this, arguments).then(sdk => {
+            window.ysdk = sdk;
+            bindYsdkPauseEvents(sdk);
+            return sdk;
+          });
+        };
+      }
+
+      setInterval(() => {
+        if (window.ysdk) bindYsdkPauseEvents(window.ysdk);
+        if (typeof ysdk !== 'undefined' && ysdk) bindYsdkPauseEvents(ysdk);
+      }, 250);
+    
+      function stopAllBackgroundAudio() {
+        if (typeof stopSalutAudio === 'function') stopSalutAudio();
+        if (ambientTimer) { clearInterval(ambientTimer); ambientTimer = null; }
+        if (birdsTimer) { birdsTimer = null; } if (typeof stopBirdsAudio === 'function') stopBirdsAudio();
+        activeBgNodes.forEach(n => {
+          try { if (n.gain && audioCtx) { n.gain.cancelScheduledValues(audioCtx.currentTime); n.gain.setValueAtTime(n.gain.value, audioCtx.currentTime); n.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.025); } if (n.stop) n.stop(audioCtx ? audioCtx.currentTime + 0.03 : 0); if (n.disconnect) n.disconnect(); } catch (e) {}
+        });
+        activeBgNodes.length = 0;
+        if (audioCtx && audioCtx.state === 'running') { audioCtx.suspend().catch(() => {}); }
+      }
+
+      function startSciFiAmbient() {
+        stopAllBackgroundAudio();
+        if (!cfg.music || isAdPaused) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.001, ctx.currentTime);
+        master.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 2.0);
+        master.connect(ctx.destination);
+        activeBgNodes.push(master);
+
+        const freqs = Array.of(65.41, 98.00, 130.81, 196.00);
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+          osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+          osc.frequency.value = f;
+          filter.type = 'lowpass';
+          filter.frequency.value = 320 + idx * 90;
+          g.gain.value = 0.22 / (idx + 1);
+          osc.connect(filter);
+          filter.connect(g);
+          g.connect(master);
+          osc.start();
+          activeBgNodes.push(osc, filter, g);
+        });
+
+        ambientTimer = setInterval(() => {
+          if (!cfg.music || isAdPaused || isColorfulThemeActive()) return;
+          const c = ensureAudio();
+          if (!c) return;
+          const notes = Array.of(261.63, 311.13, 392.00, 466.16, 523.25);
+          const f = notes.at(Math.floor(Math.random() * notes.length));
+          const o = c.createOscillator();
+          const gn = c.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(f, c.currentTime);
+          o.frequency.exponentialRampToValueAtTime(f * 1.015, c.currentTime + 2.8);
+          gn.gain.setValueAtTime(0.0001, c.currentTime);
+          gn.gain.exponentialRampToValueAtTime(0.035, c.currentTime + 1.1);
+          gn.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 3.4);
+          o.connect(gn);
+          gn.connect(c.destination);
+          activeBgNodes.push(o, gn);
+          o.start();
+          o.stop(c.currentTime + 3.5);
+        }, 3800);
+      }
+    
+
+      const birdsAudio = new Audio('birds.mp3');
+      birdsAudio.loop = true;
+      birdsAudio.preload = 'auto';
+      birdsAudio.volume = 0.45;
+
+      function stopBirdsAudio() {
+        try {
+          birdsAudio.pause();
+        } catch (e) {}
+      }
+
+      function startBirdsAmbient() {
+        stopAllBackgroundAudio();
+        if (!cfg.music || isAdPaused || !isColorfulThemeActive()) return;
+        birdsTimer = true;
+        if (birdsAudio.error || birdsAudio.readyState === 0) {
+          try { birdsAudio.load(); } catch (e) {}
+        }
+        birdsAudio.play().catch(() => {
+          birdsTimer = null;
+          try {
+            birdsAudio.load();
+            birdsAudio.play().then(() => { birdsTimer = true; }).catch(() => {});
+          } catch (e) {}
+        });
+      }
+
+      function syncThemeAudioAndFireflies() {
+        if (!isAdPaused && audioCtx && audioCtx.state === 'suspended') { audioCtx.resume().catch(() => {}); }
+        const colorful = isColorfulThemeActive();
+        const ffCanvas = document.getElementById('fireflies-canvas');
+        if (ffCanvas) {
+          ffCanvas.style.display = colorful ? 'block' : 'none';
+        }
+        if (!cfg.music || isAdPaused) {
+          stopAllBackgroundAudio();
+          return;
+        }
+        if (colorful) {
+          if (!birdsTimer || birdsAudio.paused) startBirdsAmbient();
+        } else {
+          if (!ambientTimer) startSciFiAmbient();
+        }
+      }
+
+      function playGreenLetterSound() {
+        if (!cfg.sfx || isAdPaused) return;
+        const c = ensureAudio();
+        if (!c) return;
+        const now = c.currentTime;
+        const chime = Array.of(523.25, 659.25, 783.99, 1046.50);
+        chime.forEach((freq, i) => {
+          const t0 = now + i * 0.055;
+          const osc = c.createOscillator();
+          const gn = c.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t0);
+          gn.gain.setValueAtTime(0.001, t0);
+          gn.gain.exponentialRampToValueAtTime(0.16, t0 + 0.015);
+          gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.32);
+          osc.connect(gn);
+          gn.connect(c.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.34);
+        });
+      }
+
+      function playBlueLetterSound() {
+        if (!cfg.sfx || isAdPaused) return;
+        const c = ensureAudio();
+        if (!c) return;
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const gn = c.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(310, now);
+        osc.frequency.exponentialRampToValueAtTime(560, now + 0.06);
+        osc.frequency.exponentialRampToValueAtTime(240, now + 0.14);
+        gn.gain.setValueAtTime(0.001, now);
+        gn.gain.exponentialRampToValueAtTime(0.18, now + 0.015);
+        gn.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+        osc.connect(gn);
+        gn.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      }
+
+      let salutAudio = new Audio('salut.mp3');
+      salutAudio.preload = 'auto';
+      salutAudio.volume = 0.25;
+      let salutAudioBuffer = null;
+      let activeSalutSource = null;
+
+      function loadSalutBuffer() {
+        if (salutAudioBuffer) return;
+        fetch('salut.mp3')
+          .then(res => res.arrayBuffer())
+          .then(arr => {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            if (!audioCtx) audioCtx = new AC();
+            return audioCtx.decodeAudioData(arr);
+          })
+          .then(buf => {
+            if (buf) salutAudioBuffer = buf;
+          })
+          .catch(() => {});
+      }
+      loadSalutBuffer();
+
+      function stopSalutAudio() {
+        try {
+          if (activeSalutSource) {
+            activeSalutSource.stop();
+            activeSalutSource.disconnect();
+            activeSalutSource = null;
+          }
+        } catch (e) {}
+        try {
+          if (salutAudio) {
+            salutAudio.pause();
+            salutAudio.currentTime = 0;
+          }
+        } catch (e) {}
+      }
+
+      window._playWinSalut = playVictoryApplauseSound;
+      function playVictoryApplauseSound() {
+        if (!cfg.sfx) return;
+        isAdPaused = false;
+        window._isAdActiveNow = false;
+        stopSalutAudio();
+
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx && AC) {
+          audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+
+        if (audioCtx && salutAudioBuffer) {
+          try {
+            const src = audioCtx.createBufferSource();
+            src.buffer = salutAudioBuffer;
+            const gainNode = audioCtx.createGain();
+            gainNode.gain.value = 0.25;
+            src.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            src.onended = () => {
+              if (activeSalutSource === src) activeSalutSource = null;
+            };
+            activeSalutSource = src;
+            src.start(0);
+            return;
+          } catch (e) {}
+        }
+
+        if (!salutAudioBuffer) loadSalutBuffer();
+        salutAudio.volume = 0.25;
+        salutAudio.currentTime = 0;
+        salutAudio.play().catch(() => {
+          const fallback = new Audio('salut.mp3');
+          fallback.volume = 0.25;
+          fallback.play().catch(() => {});
+        });
+      }
+    
+
+      const ffCanvas = document.getElementById('fireflies-canvas');
+      const ffCtx = ffCanvas ? ffCanvas.getContext('2d') : null;
+      const fireflies = Array.of();
+
+      function updateFirefliesBounds() {
+        if (!ffCanvas) return;
+        const kb = document.getElementById('keyboard') || document.querySelector('.keyboard');
+        const maxH = kb ? kb.getBoundingClientRect().top : window.innerHeight * 0.64;
+        ffCanvas.width = window.innerWidth;
+        ffCanvas.height = Math.max(120, Math.floor(maxH));
+      }
+
+      if (ffCanvas && ffCtx) {
+        updateFirefliesBounds();
+        window.addEventListener('resize', updateFirefliesBounds);
+
+        for (let i = 0; i < 28; i++) {
+          fireflies.push({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * (window.innerHeight * 0.6),
+            vx: (Math.random() - 0.5) * 0.55,
+            vy: (Math.random() - 0.5) * 0.45,
+            r: 1.6 + Math.random() * 2.2,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.03 + Math.random() * 0.04
+          });
+        }
+
+        function animateFireflies() {
+          if (ffCanvas.style.display === 'block') {
+            ffCtx.clearRect(0, 0, ffCanvas.width, ffCanvas.height);
+            for (let i = 0; i < fireflies.length; i++) {
+              const f = fireflies.at(i);
+              f.x += f.vx;
+              f.y += f.vy;
+              f.phase += f.speed;
+
+              if (f.x < 5) { f.x = 5; f.vx *= -1; }
+              if (f.x > ffCanvas.width - 5) { f.x = ffCanvas.width - 5; f.vx *= -1; }
+              if (f.y < 5) { f.y = 5; f.vy *= -1; }
+              if (f.y > ffCanvas.height - 6) { f.y = ffCanvas.height - 6; f.vy *= -1; }
+
+              const alpha = 0.25 + 0.75 * ((Math.sin(f.phase) + 1) / 2);
+              ffCtx.save();
+              ffCtx.beginPath();
+              ffCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+              ffCtx.fillStyle = 'rgba(255, 240, 60, ' + alpha.toFixed(2) + ')';
+              ffCtx.shadowColor = '#ffe600';
+              ffCtx.shadowBlur = 10;
+              ffCtx.fill();
+              ffCtx.restore();
+            }
+          }
+          requestAnimationFrame(animateFireflies);
+        }
+        requestAnimationFrame(animateFireflies);
+      }
+
+      // === УНИВЕРСАЛЬНЫЙ ДЕТЕКТОР ОТКРЫТИЯ БУКВ (ПО КЛАССАМ ИЛИ ЦВЕТАМ ЯЧЕЕК) ===
+      let usedHintThisRound = false; window._hintUsedFlag = false;
+      let victorySoundPlayedThisRound = false;
+
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('#settings-modal, #settings-btn')) return;
+        ensureAudio();
+        const btnEl = e.target.closest('button');
+        if (btnEl && (btnEl.id.toLowerCase().includes('hint') || btnEl.className.toLowerCase().includes('hint') || btnEl.textContent.includes('💡'))) {
+          usedHintThisRound = true; window._hintUsedFlag = true;
+        }
+        if (e.target.closest('#next-btn, #restart-btn, .next-btn')) {
+          usedHintThisRound = false;
+          victorySoundPlayedThisRound = false;
+        }
+      }, true);
+
+      function classifyCellState(el) {
+        if (!el || !el.classList) return 'none';
+        const isTile = el.classList.contains('cell') || el.classList.contains('tile') || el.classList.contains('box') || (el.parentElement && (el.parentElement.classList.contains('row') || el.parentElement.id === 'board'));
+        if (!isTile) return 'none';
+
+        const cls = (el.className || '').toLowerCase();
+        const st = ((el.getAttribute('style') || '') + ' ' + window.getComputedStyle(el).backgroundColor + ' ' + window.getComputedStyle(el).borderColor).toLowerCase();
+
+        if (cls.includes('correct') || cls.includes('green') || cls.includes('exact') || st.includes('0, 255, 102') || st.includes('00ff66') || st.includes('16, 185, 129') || st.includes('34, 197, 94')) {
+          return 'green';
+        }
+        if (cls.includes('present') || cls.includes('blue') || cls.includes('yellow') || cls.includes('near') || st.includes('0, 208, 255') || st.includes('00d0ff') || st.includes('59, 130, 246') || st.includes('56, 189, 248')) {
+          return 'blue';
+        }
+        return 'none';
+      }
+
+      const cellStateCache = new WeakMap();
+      let soundBatchTimer = null;
+      let batchHasGreen = false;
+      let batchHasBlue = false;
+
+      function scheduleCellSound() {
+        if (soundBatchTimer) return;
+        soundBatchTimer = setTimeout(() => {
+          if (batchHasGreen) {
+            playGreenLetterSound();
+          } else if (batchHasBlue) {
+            playBlueLetterSound();
+          }
+          batchHasGreen = false;
+          batchHasBlue = false;
+          soundBatchTimer = null;
+        }, 45);
+      }
+
+      const boardObserver = new MutationObserver((mutations) => {
+        mutations.forEach(m => {
+          const el = m.target;
+          if (!el || el.nodeType !== 1) return;
+          const prevState = cellStateCache.get(el) || 'none';
+          const newState = classifyCellState(el);
+          if (newState !== prevState) {
+            cellStateCache.set(el, newState);
+            if (newState === 'green') {
+              batchHasGreen = true;
+              scheduleCellSound();
+            } else if (newState === 'blue') {
+              batchHasBlue = true;
+              scheduleCellSound();
+            }
+          }
+        });
+      });
+      boardObserver.observe(document.body, { attributes: true, subtree: true, attributeFilter: Array.of('class', 'style') });
+
+      // Надёжная проверка победы по 5 зелёным клеткам в одной строке (строго без салюта, если была подсказка)
+      setInterval(() => {
+        const rows = document.querySelectorAll('#board .row, .board .row, .grid .row, .word-row');
+        let hasFullGreenRow = false;
+        let anyColoredCell = false;
+
+        rows.forEach(row => {
+          const tiles = row.children;
+          if (tiles.length === 5) {
+            let greenInRow = 0;
+            for (let i = 0; i < 5; i++) {
+              const st = classifyCellState(tiles.item(i));
+              if (st !== 'none') anyColoredCell = true;
+              if (st === 'green') greenInRow++;
+            }
+            if (greenInRow === 5) hasFullGreenRow = true;
+          }
+        });
+
+        if (hasFullGreenRow) {
+          if (!victorySoundPlayedThisRound) {
+            victorySoundPlayedThisRound = true;
+            if (!usedHintThisRound) {
+              // звук победы теперь вызывается напрямую на 5-й букве
+            }
+          }
+        } else if (!anyColoredCell) {
+          // Сбрасываем флаг подсказки только когда начался новый чистый раунд
+          victorySoundPlayedThisRound = false;
+          usedHintThisRound = false;
+        }
+      }, 200);
+    
+
+      // === ТОЧНОЕ ВЫРАВНИВАНИЕ КНОПКИ ШЕСТЕРЁНКИ СЛЕВА ОТ ЛАМПОЧКИ ===
+      function alignSettingsBtnToHint() {
+        const sBtn = document.getElementById('settings-btn');
+        const hBtn = document.getElementById('hint-btn') || document.querySelector('.hint-btn');
+        if (!sBtn || !hBtn) return;
+        const rect = hBtn.getBoundingClientRect();
+        if (rect && rect.height > 0) {
+          const midY = rect.top + rect.height / 2;
+          sBtn.style.top = Math.max(6, Math.round(midY - sBtn.offsetHeight / 2)) + 'px';
+          sBtn.style.bottom = 'auto';
+          sBtn.style.left = '10px';
+        }
+      }
+      window.addEventListener('resize', alignSettingsBtnToHint);
+      setTimeout(alignSettingsBtnToHint, 150);
+      setTimeout(alignSettingsBtnToHint, 600);
+
+      // Отслеживание переключения темы (чёрный / разноцветный фон)
+      const themeObserver = new MutationObserver(() => {
+        syncThemeAudioAndFireflies();
+      });
+      themeObserver.observe(document.body, { attributes: true, attributeFilter: Array.of('class', 'style') });
+      themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: Array.of('class', 'style') });
+
+      // Пауза музыки при сворачивании и во время рекламы Яндекс Игр
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          isAdPaused = true;
+          stopAllBackgroundAudio();
+        } else {
+          isAdPaused = false;
+          syncThemeAudioAndFireflies();
+        }
+      });
+
+      const advHookTimer = setInterval(() => {
+        if (window.ysdk && window.ysdk.adv && !window.ysdk.adv._audioHooked) {
+          window.ysdk.adv._audioHooked = true;
+          const origFull = window.ysdk.adv.showFullscreenAdv.bind(window.ysdk.adv);
+          window.ysdk.adv.showFullscreenAdv = function(opts) {
+            opts = opts || {};
+            opts.callbacks = opts.callbacks || {};
+            const oOpen = opts.callbacks.onOpen;
+            const oClose = opts.callbacks.onClose;
+            const oErr = opts.callbacks.onError;
+            opts.callbacks.onOpen = function() { usedHintThisRound = true; isAdPaused = true; stopAllBackgroundAudio(); if (oOpen) oOpen.apply(this, arguments); };
+            opts.callbacks.onClose = function() { isAdPaused = false; syncThemeAudioAndFireflies(); if (oClose) oClose.apply(this, arguments); };
+            opts.callbacks.onError = function() { isAdPaused = false; syncThemeAudioAndFireflies(); if (oErr) oErr.apply(this, arguments); };
+            if (typeof salutAudio !== 'undefined' && !salutAudio.paused && !salutAudio.ended) {
+              const remMs = Math.min(3500, Math.max(200, Math.ceil((salutAudio.duration - salutAudio.currentTime) * 1000) + 150));
+              setTimeout(() => { origFull(opts); }, remMs);
+              return;
+            }
+            return origFull(opts);
+          };
+
+          const origRew = window.ysdk.adv.showRewardedVideo.bind(window.ysdk.adv);
+          window.ysdk.adv.showRewardedVideo = function(opts) {
+            opts = opts || {};
+            opts.callbacks = opts.callbacks || {};
+            const oOpen = opts.callbacks.onOpen;
+            const oClose = opts.callbacks.onClose;
+            const oErr = opts.callbacks.onError;
+            opts.callbacks.onOpen = function() { isAdPaused = true; stopAllBackgroundAudio(); if (oOpen) oOpen.apply(this, arguments); };
+            opts.callbacks.onClose = function() { isAdPaused = false; syncThemeAudioAndFireflies(); if (oClose) oClose.apply(this, arguments); };
+            opts.callbacks.onError = function() { isAdPaused = false; syncThemeAudioAndFireflies(); if (oErr) oErr.apply(this, arguments); };
+            return origRew(opts);
+          };
+          clearInterval(advHookTimer);
+        }
+      }, 300);
+
+      // Управление окном настроек
+      const settingsBtn = document.getElementById('settings-btn');
+      const settingsModal = document.getElementById('settings-modal');
+      const closeSettingsBtn = document.getElementById('close-settings-btn');
+      const sfxBtn = document.getElementById('toggle-sfx-btn');
+      const musicBtn = document.getElementById('toggle-music-btn');
+      const vibroBtn = document.getElementById('toggle-vibro-btn');
+
+      function refreshSettingsButtonsUI() {
+        sfxBtn.classList.toggle('is-off', !cfg.sfx);
+        sfxBtn.querySelector('.slash-line').style.display = cfg.sfx ? 'none' : 'block';
+
+        musicBtn.classList.toggle('is-off', !cfg.music);
+        musicBtn.querySelector('.slash-line').style.display = cfg.music ? 'none' : 'block';
+
+        vibroBtn.classList.toggle('is-off', !cfg.vibro);
+        vibroBtn.querySelector('.slash-line').style.display = cfg.vibro ? 'none' : 'block';
+      }
+
+      refreshSettingsButtonsUI();
+
+      settingsBtn.onclick = () => {
+        ensureAudio();
+        settingsModal.style.display = 'flex';
+      };
+
+      closeSettingsBtn.onclick = (ev) => {
+        ev.stopPropagation();
+        settingsModal.style.display = 'none';
+      };
+
+      settingsModal.onclick = (e) => {
+        if (e.target === settingsModal) settingsModal.style.display = 'none';
+      };
+
+      sfxBtn.onclick = () => {
+        cfg.sfx = !cfg.sfx;
+        localStorage.setItem('nw_cfg_sfx', cfg.sfx ? '1' : '0');
+        refreshSettingsButtonsUI();
+        if (cfg.sfx) {
+          if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+          playBlueLetterSound();
+        }
+      };
+
+      musicBtn.onclick = () => {
+        cfg.music = !cfg.music;
+        localStorage.setItem('nw_cfg_music', cfg.music ? '1' : '0');
+        refreshSettingsButtonsUI();
+        if (!cfg.music) { stopAllBackgroundAudio(); if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; } } else { syncThemeAudioAndFireflies(); }
+      };
+
+      vibroBtn.onclick = () => {
+        cfg.vibro = !cfg.vibro;
+        localStorage.setItem('nw_cfg_vibro', cfg.vibro ? '1' : '0');
+        refreshSettingsButtonsUI();
+        if (cfg.vibro && navigator.vibrate) navigator.vibrate(60);
+      };
+
+      window.addEventListener('pointerdown', (ev) => {
+        if (ev.target && ev.target.closest('#settings-modal')) return;
+        ensureAudio();
+        if (cfg.music && !isAdPaused && !document.hidden && document.hasFocus() && isColorfulThemeActive() && birdsAudio.paused) {
+          startBirdsAmbient();
+        }
+        alignSettingsBtnToHint();
+      });
+
+      setTimeout(syncThemeAudioAndFireflies, 400);
+    })();
+    </script>
+<script>
+      // === НАДЁЖНЫЙ ПЕРЕХОД В ПОЛНОЭКРАННЫЙ РЕЖИМ ПО КЛИКУ / ТАПУ ===
+      let _fsAttempted = false;
+      function tryEnterFullscreen() {
+        if (_fsAttempted || window.innerWidth >= 768) return;
+        if (typeof isAdPaused !== 'undefined' && isAdPaused) return;
+        const sdk = window.ysdk || (typeof ysdk !== 'undefined' ? ysdk : null);
+        if (sdk && sdk.screen && sdk.screen.fullscreen) {
+          if (sdk.screen.fullscreen.status !== 'on') {
+            _fsAttempted = true;
+            sdk.screen.fullscreen.request().catch(() => {});
+          }
+        } else if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          _fsAttempted = true;
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      }
+      document.addEventListener('click', tryEnterFullscreen, true);
+      document.addEventListener('touchend', tryEnterFullscreen, true);
+    
+(function(){var st=document.createElement('style');st.textContent='#cert-ov{display:none;position:fixed;inset:0;background:rgba(5,6,11,0.72);z-index:300;align-items:center;justify-content:center;padding:16px;}#cert-ov.open{display:flex;}#cert-bx{position:relative;width:100%;max-width:290px;background:#0b0d16;border:2px solid #ffe600;box-shadow:0 0 22px rgba(255,230,0,0.6),inset 0 0 12px rgba(255,230,0,0.25);border-radius:16px;padding:22px 16px 16px;text-align:center;display:flex;flex-direction:column;gap:12px;}#cert-x{position:absolute;top:8px;right:10px;background:none;border:none;color:#ff2a55;font-size:19px;font-weight:800;cursor:pointer;}.cert-t{color:#fff;font-size:14px;font-weight:700;line-height:1.4;}#cert-dl{padding:10px;border-radius:10px;border:2px solid #ffe600;background:#ffe600;color:#07080d;font-size:14px;font-weight:800;cursor:pointer;}#cert-lt{padding:7px;border-radius:10px;border:1.5px solid #94a3b8;background:transparent;color:#cbd5e1;font-size:13px;font-weight:700;cursor:pointer;}.clickable-cert{cursor:pointer;}';document.head.appendChild(st);var ov=document.createElement('div');ov.id='cert-ov';var bx=document.createElement('div');bx.id='cert-bx';var cx=document.createElement('button');cx.id='cert-x';cx.type='button';cx.textContent='✕';var tx=document.createElement('div');tx.className='cert-t';tx.textContent='Сертификат за достижение Сверхразум получен!';var dl=document.createElement('button');dl.id='cert-dl';dl.type='button';dl.textContent='Скачать сертификат';var lt=document.createElement('button');lt.id='cert-lt';lt.type='button';lt.textContent='Позже';bx.appendChild(cx);bx.appendChild(tx);bx.appendChild(dl);bx.appendChild(lt);ov.appendChild(bx);document.body.appendChild(ov);window.supermindUnlockDate=localStorage.getItem('neon_word_supermind_date')||'';window.ensureSupermindDate=function(){if(!window.supermindUnlockDate){var d=new Date();window.supermindUnlockDate=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();localStorage.setItem('neon_word_supermind_date',window.supermindUnlockDate);}return window.supermindUnlockDate;};window.openSupermindCertModal=function(u){window.ensureSupermindDate();ov.style.alignItems=u?'flex-start':'center';bx.style.marginTop=u?'165px':'0';ov.classList.add('open');};function cl(){ov.classList.remove('open');}cx.onclick=cl;lt.onclick=cl;ov.onclick=function(e){if(e.target===ov)cl();};dl.onclick=function(){var ds=window.ensureSupermindDate(),nk='';try{if(typeof playerObj!=='undefined'&&playerObj&&typeof playerObj.getName==='function'){var r=(playerObj.getName()||'').trim();if(r&&r!=='Player'&&r!=='Игрок')nk=r;}}catch(e){}var c=document.createElement('canvas');c.width=1000;c.height=700;var ctx=c.getContext('2d');ctx.fillStyle='#fffdf5';ctx.fillRect(0,0,1000,700);ctx.strokeStyle='#b48a28';ctx.lineWidth=8;ctx.strokeRect(26,26,948,648);ctx.strokeStyle='#d4af37';ctx.lineWidth=2.5;ctx.strokeRect(38,38,924,624);ctx.fillStyle='#8c6514';ctx.font='italic bold 60px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('СЕРТИФИКАТ',500,128);ctx.strokeStyle='#b48a28';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(155,128);ctx.bezierCurveTo(185,102,215,154,248,128);ctx.moveTo(752,128);ctx.bezierCurveTo(785,102,815,154,845,128);ctx.moveTo(310,174);ctx.bezierCurveTo(410,192,590,156,690,174);ctx.stroke();var mid=nk?('игрок '+nk+' получил'):'игрок  получил';var ln=Array.of('Настоящий сертификат свидетельствует о том, что',mid,'достижение Сверхразум в игре Слово в слово','и является очень умным!');ln.forEach(function(t,i){ctx.font=i===1?'bold 31px Georgia, serif':'27px Georgia, serif';ctx.fillStyle=i===1?'#0f172a':'#1e293b';ctx.fillText(t,500,265+i*54);});if(ds){ctx.fillStyle='#475569';ctx.font='italic 22px Georgia, serif';ctx.textAlign='left';ctx.fillText('Дата выдачи: '+ds,110,565);}ctx.save();ctx.strokeStyle='#1d4ed8';ctx.fillStyle='#1d4ed8';ctx.lineWidth=3;ctx.beginPath();ctx.arc(805,550,62,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(805,550,56,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(805,550,38,0,Math.PI*2);ctx.stroke();var rg='Re Re • Re Re • Re Re • ';ctx.font='bold 12px Georgia, serif';ctx.textAlign='center';for(var i=0;i<rg.length;i++){var a=-Math.PI/2+(i*Math.PI*2)/rg.length;ctx.save();ctx.translate(805+Math.cos(a)*47,550+Math.sin(a)*47);ctx.rotate(a+Math.PI/2);ctx.fillText(rg.charAt(i),0,0);ctx.restore();}ctx.font='italic bold 16px Georgia, serif';ctx.fillText('Re Re',805,550);ctx.restore();var isAppleDevice=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(isAppleDevice&&c.toBlob){
+  c.toBlob(function(blob){
+    if(blob&&navigator.share&&navigator.canShare){
+      var fObj=new File(Array.of(blob),'Сертификат_Сверхразум.png',{type:'image/png'});
+      if(navigator.canShare({files:Array.of(fObj)})){
+        navigator.share({files:Array.of(fObj),title:'Сертификат Сверхразум'}).catch(function(){});
+        return;
+      }
+    }
+    var u=blob?URL.createObjectURL(blob):c.toDataURL('image/png');
+    window.open(u,'_blank');
+  },'image/png');
+  return;
+}
+var a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='Сертификат_Сверхразум.png';document.body.appendChild(a);a.click();document.body.removeChild(a);};})();
+
+document.addEventListener('click',function(ev){var el=ev.target&&ev.target.closest?ev.target.closest('.ach-item.unlocked'):null;if(el&&el.textContent&&el.textContent.indexOf('Сверхразум')!==-1){if(window.openSupermindCertModal)window.openSupermindCertModal(false);}});
+</script>
+
+  <div id="cert-modal-overlay">
+    <div id="cert-modal-box">
+      <button id="cert-close-x" type="button" aria-label="Закрыть">✕</button>
+      <div class="cert-modal-text">Сертификат за достижение «Сверхразум» получен!</div>
+      <div class="cert-modal-actions">
+        <button id="cert-download-btn" type="button">Скачать сертификат</button>
+        <button id="cert-later-btn" type="button">Позже</button>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .ach-row.streak-summary {
+      opacity: 1 !important;
+      border: 1px solid var(--neon-yellow, #ffe600) !important;
+      background: rgba(255, 230, 0, 0.08) !important;
+      box-shadow: 0 0 10px rgba(255, 230, 0, 0.25) !important;
+      margin-top: 4px !important;
+    }
+    .ach-row.streak-summary .ach-name,
+    .ach-row.streak-summary .ach-status {
+      opacity: 1 !important;
+      color: var(--neon-yellow, #ffe600) !important;
+      text-shadow: 0 0 6px var(--neon-yellow, #ffe600) !important;
+      font-size: 15px !important;
+      font-weight: 700 !important;
+    }
+  </style>
+
+  <style>
+    .lb-row {
+      align-items: center !important;
+      gap: 8px !important;
+    }
+    .lb-rank, .lb-avatar, .lb-score {
+      flex-shrink: 0 !important;
+    }
+    .lb-name {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: anywhere !important;
+      line-height: 1.25 !important;
+      padding-right: 6px !important;
+      text-align: left !important;
+    }
+  </style>
+
+<style>
+  #lang-toggle-btn {
+    grid-column: span 2;
+    font-size: 18px;
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+    letter-spacing: 1px;
+  }
+</style>
+
+<script>
+(function() {
+  if (window._enLocaleInstalled) return;
+  window._enLocaleInstalled = true;
+
+  function detectInitialLang() {
+    const saved = localStorage.getItem('neon_word_lang');
+    if (saved === 'en' || saved === 'ru') return saved;
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const qLang = (sp.get('lang') || '').toLowerCase();
+      if (qLang.startsWith('en')) return 'en';
+      if (qLang.startsWith('ru')) return 'ru';
+    } catch (e) {}
+    const navLang = (navigator.language || '').toLowerCase();
+    return navLang.startsWith('ru') ? 'ru' : 'en';
+  }
+
+  window._nwLang = detectInitialLang();
+
+  const EN_ACH_TEXTS = {
+    w5:       { title: 'Amateur',     desc: '5 words guessed' },
+    w10:      { title: 'Connoisseur', desc: '10 words guessed' },
+    w50:      { title: 'Specialist',  desc: '50 words guessed' },
+    w100:     { title: 'Expert',      desc: '100 words guessed' },
+    w300:     { title: 'Captain',     desc: '300 words guessed' },
+    w500:     { title: 'Grandmaster', desc: '500 words guessed' },
+    w800:     { title: 'Magister',    desc: '800 words guessed' },
+    w1000:    { title: 'Maestro',     desc: '1000 words guessed' },
+    streak5:  { title: 'Pro',         desc: 'Win a streak of 5 games' },
+    streak10: { title: 'Master',      desc: 'Win a streak of 10 games' },
+    streak20: { title: 'Supermind',   desc: 'Win a streak of 20 games' },
+    try3:     { title: 'Genius',      desc: 'Word guessed on 3rd try' },
+    try2:     { title: 'Sage',        desc: 'Word guessed on 2nd try' },
+    try1:     { title: 'Lucky',       desc: 'Word guessed on 1st try' },
+    top3:     { title: 'Leader',      desc: 'Top 10 on the leaderboard' }
+  };
+
+  const RU_ACH_TEXTS = {
+    w5:       { title: 'Любитель',     desc: 'Угадано 5 слов' },
+    w10:      { title: 'Знаток',       desc: 'Угадано 10 слов' },
+    w50:      { title: 'Специалист',   desc: 'Угадано 50 слов' },
+    w100:     { title: 'Эксперт',      desc: 'Угадано 100 слов' },
+    w300:     { title: 'Капитан',      desc: 'Угадано 300 слов' },
+    w500:     { title: 'Гроссмейстер', desc: 'Угадано 500 слов' },
+    w800:     { title: 'Магистр',      desc: 'Угадано 800 слов' },
+    w1000:    { title: 'Маэстро',      desc: 'Угадано 1000 слов' },
+    streak5:  { title: 'Профи',        desc: 'Одержать серию из 5 побед' },
+    streak10: { title: 'Мастер',       desc: 'Одержать серию из 10 побед' },
+    streak20: { title: 'Сверхразум',   desc: 'Одержать серию из 20 побед' },
+    try3:     { title: 'Гений',        desc: 'Слово угадано с 3-й попытки' },
+    try2:     { title: 'Мудрец',       desc: 'Слово угадано со 2-й попытки' },
+    try1:     { title: 'Везунчик',     desc: 'Слово угадано с 1-й попытки' },
+    top3:     { title: 'Лидер',        desc: 'Топ-10 в таблице лидеров' }
+  };
+
+  function syncAchievementsLanguage() {
+    if (typeof ACHIEVEMENTS_CONFIG === 'undefined') return;
+    const dict = window._nwLang === 'en' ? EN_ACH_TEXTS : RU_ACH_TEXTS;
+    for (let i = 0; i < ACHIEVEMENTS_CONFIG.length; i++) {
+      const item = ACHIEVEMENTS_CONFIG.at(i);
+      const tr = dict[item.id];
+      if (tr) {
+        item.title = tr.title;
+        item.desc = tr.desc;
+      }
+    }
+  }
+
+  // Добавляем кнопку переключения языка RU / EN в окно настроек
+  const settingsGrid = document.getElementById('settings-grid');
+  const langBtn = document.createElement('button');
+  langBtn.id = 'lang-toggle-btn';
+  langBtn.className = 'neon-circle-btn';
+  langBtn.type = 'button';
+  langBtn.setAttribute('aria-label', 'Language');
+  if (settingsGrid) {
+    settingsGrid.appendChild(langBtn);
+  }
+
+  function applyStaticUiTranslations() {
+    const isEn = window._nwLang === 'en';
+    document.documentElement.lang = isEn ? 'en' : 'ru';
+    document.title = isEn ? 'Word by Word' : 'Слово в слово';
+    langBtn.textContent = isEn ? 'EN' : 'RU';
+
+    const lbBtnSpan = document.querySelector('#lb-btn span');
+    if (lbBtnSpan) lbBtnSpan.textContent = isEn ? 'Leaders' : 'Лидеры';
+
+    const scoreLbl = document.querySelector('.score-label');
+    if (scoreLbl) scoreLbl.textContent = isEn ? 'Guessed' : 'Угадано';
+
+    const toastKicker = document.querySelector('.toast-kicker');
+    if (toastKicker) toastKicker.textContent = isEn ? 'New achievement!' : 'Новое достижение!';
+
+    const lbTitle = document.querySelector('#lb-modal .modal-title');
+    if (lbTitle) lbTitle.textContent = isEn ? 'Leaderboard' : 'Таблица лидеров';
+
+    const achTitle = document.querySelector('#ach-modal .modal-title');
+    if (achTitle) achTitle.textContent = isEn ? 'Achievements' : 'Достижения';
+
+    const certTxt = document.querySelector('#cert-bx .cert-t');
+    if (certTxt) certTxt.textContent = isEn ? 'Certificate for Supermind achievement unlocked!' : 'Сертификат за достижение Сверхразум получен!';
+
+    const certDl = document.getElementById('cert-dl');
+    if (certDl) certDl.textContent = isEn ? 'Download certificate' : 'Скачать сертификат';
+
+    const certLt = document.getElementById('cert-lt');
+    if (certLt) certLt.textContent = isEn ? 'Later' : 'Позже';
+
+    syncAchievementsLanguage();
+  }
+  const EN_FALLBACK = Array.of('OCEAN', 'EARTH', 'WATER', 'FLAME', 'STONE', 'LIGHT', 'SOUND', 'DREAM');
+  const EN_SECRETS_LIST = (typeof EN_SECRET_WORDS !== 'undefined' && Array.isArray(EN_SECRET_WORDS) && EN_SECRET_WORDS.length > 0)
+    ? EN_SECRET_WORDS.filter(function(w) { return typeof w === 'string' && w.length === 5; })
+    : EN_FALLBACK;
+
+  const EN_DICT_LIST = (typeof EN_DICTIONARY !== 'undefined' && Array.isArray(EN_DICTIONARY) && EN_DICTIONARY.length > 0)
+    ? EN_DICTIONARY.filter(function(w) { return typeof w === 'string' && w.length === 5; })
+    : Array.of();
+
+  const EN_WORDS_SET = new Set(EN_SECRETS_LIST.concat(EN_DICT_LIST));
+
+  const EN_KB_ROWS = Array.of(
+    Array.of('Q','W','E','R','T','Y','U','I','O','P'),
+    Array.of('A','S','D','F','G','H','J','K','L'),
+    Array.of('Z','X','C','V','B','N','M','DEL')
+  );
+
+  // Переопределяем выбор слова и проверку словаря под активный язык
+  const origPickNextSmartWord = pickNextSmartWord;
+  window.pickNextSmartWord = function(previousWord) {
+    if (window._nwLang !== 'en') {
+      return origPickNextSmartWord(previousWord);
+    }
+    let enHist = Array.of();
+    try {
+      const rawH = JSON.parse(localStorage.getItem('neon_word_recent_history_en') || '[]');
+      if (Array.isArray(rawH)) enHist = rawH;
+    } catch (e) {}
+
+    const maxHistory = Math.min(695, Math.max(1, EN_SECRETS_LIST.length - 5));
+    const recentSet = new Set(enHist.slice(-maxHistory));
+    const prevFirst = previousWord ? previousWord.charAt(0) : '';
+
+    let candidates = EN_SECRETS_LIST.filter(function(w) { return !recentSet.has(w) && w.charAt(0) !== prevFirst; });
+    if (candidates.length === 0) candidates = EN_SECRETS_LIST.filter(function(w) { return !recentSet.has(w); });
+    if (candidates.length === 0) candidates = EN_SECRETS_LIST.filter(function(w) { return w.charAt(0) !== prevFirst; });
+    if (candidates.length === 0) candidates = EN_SECRETS_LIST;
+
+    const chosen = candidates.at(Math.floor(Math.random() * candidates.length));
+    enHist.push(chosen);
+    if (enHist.length > maxHistory) enHist = enHist.slice(-maxHistory);
+    localStorage.setItem('neon_word_recent_history_en', JSON.stringify(enHist));
+    return chosen;
+  };
+
+  const origBuildKeyboard = buildKeyboard;
+  window.buildKeyboard = function() {
+    if (window._nwLang !== 'en') {
+      keyElements.clear();
+      origBuildKeyboard();
+      return;
+    }
+    keyElements.clear();
+    keyboardEl.innerHTML = '';
+    EN_KB_ROWS.forEach(function(rowKeys) {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'kb-row';
+      rowKeys.forEach(function(keyVal) {
+        const btn = document.createElement('button');
+        btn.className = 'key';
+        if (keyVal === 'DEL') {
+          btn.classList.add('key-del');
+          btn.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path><line x1="18" y1="9" x2="12" y2="15"></line><line x1="12" y1="9" x2="18" y2="15"></line></svg>';
+          btn.onclick = handleDelete;
+        } else {
+          btn.textContent = keyVal.toLowerCase();
+          btn.onclick = function() { handleLetter(keyVal); };
+          keyElements.set(keyVal, btn);
+        }
+        rowEl.appendChild(btn);
+      });
+      keyboardEl.appendChild(rowEl);
+    });
+  };
+
+  // Подменяем проверку слова в WORDS_SET в зависимости от активного языка
+  const origWordsHas = WORDS_SET.has.bind(WORDS_SET);
+  WORDS_SET.has = function(word) {
+    if (window._nwLang === 'en') {
+      return EN_WORDS_SET.has(word);
+    }
+    return origWordsHas(word);
+  };
+
+  // Поддержка физической английской клавиатуры A-Z
+  document.addEventListener('keydown', function(e) {
+    if (window._nwLang !== 'en') return;
+    if (lbModal.classList.contains('open') || achModal.classList.contains('open')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const up = (e.key || '').toUpperCase();
+    if (/^[A-Z]$/.test(up)) {
+      e.preventDefault();
+      handleLetter(up);
+    }
+  });
+
+  // Перевод динамических окон (Достижения, Лидерборд, Сертификат без изменения его рамки)
+  const origOpenAchModal = openAchievementsModal;
+  window.openAchievementsModal = function() {
+    syncAchievementsLanguage();
+    origOpenAchModal();
+    if (window._nwLang === 'en') {
+      const statuses = achList.querySelectorAll('.ach-status');
+      statuses.forEach(function(stEl) {
+        if (stEl.textContent === '✓ Получено') stEl.textContent = '✓ Unlocked';
+      });
+      const sumRow = achList.querySelector('.streak-summary');
+      if (sumRow) {
+        const sN = sumRow.querySelector('.ach-name');
+        const sD = sumRow.querySelector('.ach-desc');
+        if (sN) sN.textContent = 'Win Streak';
+        if (sD) sD.textContent = 'Current/Best';
+      }
+    }
+  };
+
+  const origOpenLb = openLeaderboard;
+  window.openLeaderboard = async function() {
+    await origOpenLb();
+    if (window._nwLang === 'en') {
+      lbList.innerHTML = lbList.innerHTML
+        .replace('Загрузка рейтинга...', 'Loading leaderboard...')
+        .replace('Таблица лидеров доступна на платформе Яндекс Игры.', 'Leaderboard is available on Yandex Games.')
+        .replace('Ваш результат (слова/серия):', 'Your score (words/streak):')
+        .replace('Пока нет записей. Станьте первым лидером!', 'No records yet. Become the first leader!')
+        .replace('Не удалось загрузить таблицу лидеров.', 'Failed to load leaderboard.')
+        .replace('Убедитесь, что лидерборд', 'Make sure leaderboard')
+        .replace('создан в консоли.', 'is created in the console.');
+      lbList.querySelectorAll('.lb-name').forEach(function(el) {
+        if (el.textContent === 'Игрок') el.textContent = 'Player';
+      });
+    }
+  };
+  // Английский сертификат Сверхразум (в точности в том же стиле, без золотой внешней обводки)
+  const certDlBtn = document.getElementById('cert-dl');
+  if (certDlBtn) {
+    const origCertClick = certDlBtn.onclick;
+    certDlBtn.onclick = function() {
+      if (window._nwLang !== 'en') {
+        if (origCertClick) origCertClick();
+        return;
+      }
+      var ds = window.ensureSupermindDate(), nk = '';
+      try {
+        if (typeof playerObj !== 'undefined' && playerObj && typeof playerObj.getName === 'function') {
+          var r = (playerObj.getName() || '').trim();
+          if (r && r !== 'Player' && r !== 'Игрок') nk = r;
+        }
+      } catch (e) {}
+      var c = document.createElement('canvas');
+      c.width = 1000;
+      c.height = 700;
+      var ctx = c.getContext('2d');
+      ctx.fillStyle = '#fffdf5';
+      ctx.fillRect(0, 0, 1000, 700);
+      ctx.strokeStyle = '#b48a28';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(26, 26, 948, 648);
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(38, 38, 924, 624);
+      ctx.fillStyle = '#8c6514';
+      ctx.font = 'italic bold 60px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('CERTIFICATE', 500, 128);
+      ctx.strokeStyle = '#b48a28';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(155, 128);
+      ctx.bezierCurveTo(185, 102, 215, 154, 248, 128);
+      ctx.moveTo(752, 128);
+      ctx.bezierCurveTo(785, 102, 815, 154, 845, 128);
+      ctx.moveTo(310, 174);
+      ctx.bezierCurveTo(410, 192, 590, 156, 690, 174);
+      ctx.stroke();
+      var mid = nk ? ('player ' + nk + ' achieved') : 'player  achieved';
+      var ln = Array.of('This certificate confirms that', mid, 'Supermind in the game Word by Word', 'and is truly brilliant!');
+      ln.forEach(function(t, i) {
+        ctx.font = i === 1 ? 'bold 31px Georgia, serif' : '27px Georgia, serif';
+        ctx.fillStyle = i === 1 ? '#0f172a' : '#1e293b';
+        ctx.fillText(t, 500, 265 + i * 54);
+      });
+      if (ds) {
+        ctx.fillStyle = '#475569';
+        ctx.font = 'italic 22px Georgia, serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('Date issued: ' + ds, 110, 565);
+      }
+      ctx.save();
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.fillStyle = '#1d4ed8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(805, 550, 62, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(805, 550, 56, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(805, 550, 38, 0, Math.PI * 2);
+      ctx.stroke();
+      var rg = 'Re Re • Re Re • Re Re • ';
+      ctx.font = 'bold 12px Georgia, serif';
+      ctx.textAlign = 'center';
+      for (var i = 0; i < rg.length; i++) {
+        var a = -Math.PI / 2 + (i * Math.PI * 2) / rg.length;
+        ctx.save();
+        ctx.translate(805 + Math.cos(a) * 47, 550 + Math.sin(a) * 47);
+        ctx.rotate(a + Math.PI / 2);
+        ctx.fillText(rg.charAt(i), 0, 0);
+        ctx.restore();
+      }
+      ctx.font = 'italic bold 16px Georgia, serif';
+      ctx.fillText('Re Re', 805, 550);
+      ctx.restore();
+
+      var isAppleDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (isAppleDevice && c.toBlob) {
+        c.toBlob(function(blob) {
+          if (blob && navigator.share && navigator.canShare) {
+            var fObj = new File(Array.of(blob), 'Certificate_Supermind.png', { type: 'image/png' });
+            if (navigator.canShare({ files: Array.of(fObj) })) {
+              navigator.share({ files: Array.of(fObj), title: 'Certificate Supermind' }).catch(function() {});
+              return;
+            }
+          }
+          var u = blob ? URL.createObjectURL(blob) : c.toDataURL('image/png');
+          window.open(u, '_blank');
+        }, 'image/png');
+        return;
+      }
+      var a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = 'Certificate_Supermind.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    };
+  }
+
+  function switchLanguageTo(newLang) {
+    window._nwLang = newLang === 'en' ? 'en' : 'ru';
+    localStorage.setItem('neon_word_lang', window._nwLang);
+    applyStaticUiTranslations();
+    window.buildKeyboard();
+    startNewRound();
+  }
+
+  langBtn.onclick = function() {
+    switchLanguageTo(window._nwLang === 'en' ? 'ru' : 'en');
+  };
+
+  // Автоопределение языка через Яндекс SDK при первом запуске (если игрок ещё не выбирал язык вручную)
+  const sdkLangTimer = setInterval(function() {
+    const sdk = window.ysdk || (typeof ysdk !== 'undefined' ? ysdk : null);
+    if (sdk && sdk.environment && sdk.environment.i18n && sdk.environment.i18n.lang) {
+      clearInterval(sdkLangTimer);
+      if (!localStorage.getItem('neon_word_lang')) {
+        const yLang = String(sdk.environment.i18n.lang).toLowerCase();
+        const target = yLang.startsWith('ru') ? 'ru' : 'en';
+        if (target !== window._nwLang) {
+          switchLanguageTo(target);
+        }
+      }
+    }
+  }, 250);
+
+  
+  // Безопасный перевод системных надписей в окнах Достижений и Лидерборда (без зацикливания на русских никах)
+  let _isTranslatingModals = false;
+  function translateDynamicModalsToEn() {
+    if (window._nwLang !== 'en' || _isTranslatingModals) return;
+    _isTranslatingModals = true;
+    try {
+      const aList = document.getElementById('ach-list');
+      if (aList) {
+        aList.querySelectorAll('.ach-status').forEach(function(el) {
+          if (el.textContent === '✓ Получено') el.textContent = '✓ Unlocked';
+        });
+        aList.querySelectorAll('.ach-name').forEach(function(el) {
+          if (el.textContent === 'Серия побед') el.textContent = 'Win Streak';
+        });
+        aList.querySelectorAll('.ach-desc').forEach(function(el) {
+          if (el.textContent === 'Текущая/Рекорд') el.textContent = 'Current/Best';
+        });
+      }
+
+      const lList = document.getElementById('lb-list');
+      if (lList) {
+        lList.querySelectorAll('.lb-name').forEach(function(el) {
+          if (el.textContent.trim() === 'Игрок') el.textContent = 'Player';
+        });
+        const firstDiv = lList.querySelector('div:not(.lb-row)');
+        if (firstDiv && firstDiv.innerHTML.match(/(Загрузка рейтинга|Таблица лидеров|Пока нет записей|Не удалось загрузить)/)) {
+          firstDiv.innerHTML = firstDiv.innerHTML
+            .replace('Загрузка рейтинга...', 'Loading leaderboard...')
+            .replace('Таблица лидеров доступна на платформе Яндекс Игры.', 'Leaderboard is available on Yandex Games.')
+            .replace('Ваш результат (слова/серия):', 'Your score (words/streak):')
+            .replace('Пока нет записей. Станьте первым лидером!', 'No records yet. Become the first leader!')
+            .replace('Не удалось загрузить таблицу лидеров.', 'Failed to load leaderboard.')
+            .replace('Убедитесь, что лидерборд', 'Make sure leaderboard')
+            .replace('создан в консоли.', 'is created in the console.');
+        }
+      }
+    } finally {
+      _isTranslatingModals = false;
+    }
+  }
+
+  const achDomObs = new MutationObserver(translateDynamicModalsToEn);
+  if (typeof achList !== 'undefined' && achList) {
+    achDomObs.observe(achList, { childList: true, subtree: true });
+  }
+  const lbDomObs = new MutationObserver(translateDynamicModalsToEn);
+  if (typeof lbList !== 'undefined' && lbList) {
+    lbDomObs.observe(lbList, { childList: true, subtree: true });
+  }
+
+  // Применяем язык сразу при старте
+  applyStaticUiTranslations();
+  if (window._nwLang === 'en') {
+    window.buildKeyboard();
+    startNewRound();
+  }
+})();
+</script>
+
+</body>
+</html>
